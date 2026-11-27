@@ -1,0 +1,14 @@
+{
+  "id": "generator-1.21.10",
+  "supportedversions": [
+    202600344621,
+    202600399999
+  ],
+  "info": {
+    "name": "Minecraft 1.21.10 Generator",
+    "version": "2026.3-1.0.1.19-beta",
+    "description": "Generator for Minecraft 1.21.10",
+    "author": "LitQA",
+    "credits": "Thanks to Moegirl Deepseek for assistance. Based on the official Generator-MCreator project."
+  }
+}

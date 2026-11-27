@@ -1,0 +1,114 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'base'
+}
+
+def pluginManifest = new JsonSlurper().parse(file('plugin.json'))
+def pluginId = pluginManifest.id
+def pluginVersion = pluginManifest.info.version
+version = pluginVersion
+
+def versionMatcher = pluginVersion =~ /^(\d{4}\.\d+)-(\d+)\.(\d+)\.(\d+)\.(\d+)(-beta)?$/
+if (!versionMatcher.matches()) {
+    throw new GradleException("Invalid plugin version: ${pluginVersion}")
+}
+def mcreatorVersion = versionMatcher.group(1)
+
+tasks.register('validatePlugin') {
+    group = 'verification'
+    description = 'Validates generator metadata and 1.21.10 delivery constraints.'
+
+    doLast {
+        if (pluginManifest.id != 'generator-1.21.10') {
+            throw new GradleException('Unexpected plugin id: ' + pluginManifest.id)
+        }
+        if (pluginManifest.supportedversions != [202600344621, 202600399999]) {
+            throw new GradleException('supportedversions must match MCreator 2026.3.44621 through 2026.3.x')
+        }
+
+        def sourceRoot = file('src')
+        def requiredDirs = ['datapack-1.21.10', 'neoforge-1.21.10', 'resourcepack-1.21.10']
+        requiredDirs.each { dir ->
+            if (!file("src/${dir}/generator.yaml").isFile()) {
+                throw new GradleException("Missing generator entry point: src/${dir}/generator.yaml")
+            }
+        }
+
+        def neoGenerator = file('src/neoforge-1.21.10/generator.yaml').getText('UTF-8')
+        if (!neoGenerator.contains('buildfileversion: 21.10.64')) {
+            throw new GradleException('NeoForge generator must target 21.10.64')
+        }
+        if (!(neoGenerator =~ /(?m)^import:\s*\r?\n\s*-\s*datapack-1\.21\.10\s*$/).find()) {
+            throw new GradleException('NeoForge generator must import datapack-1.21.10')
+        }
+
+        ['datapack-1.21.10', 'resourcepack-1.21.10'].each { dir ->
+            if (!file("src/${dir}/generator.yaml").getText('UTF-8').contains('buildfileversion: 21.10.64')) {
+                throw new GradleException("${dir} must target buildfileversion 21.10.64")
+            }
+        }
+
+        def dataPackMeta = file('src/datapack-1.21.10/templates/pack.mcmeta.ftl').getText('UTF-8')
+        if (!(dataPackMeta =~ /"min_format"\s*:\s*88\.0/).find() || !(dataPackMeta =~ /"max_format"\s*:\s*88\.0/).find()) {
+            throw new GradleException('Data pack format must be 88.0')
+        }
+
+        def resourcePackMeta = file('src/resourcepack-1.21.10/templates/pack.mcmeta.ftl').getText('UTF-8')
+        if (!(resourcePackMeta =~ /"min_format"\s*:\s*69\.0/).find() || !(resourcePackMeta =~ /"max_format"\s*:\s*69\.0/).find()) {
+            throw new GradleException('Resource pack format must be 69.0')
+        }
+
+        ['datapack-1.21.10', 'neoforge-1.21.10', 'resourcepack-1.21.10'].each { dir ->
+            def wrapperProperties = file("src/${dir}/workspacebase/gradle/wrapper/gradle-wrapper.properties").getText('UTF-8')
+            if (!wrapperProperties.contains('gradle-9.9.1-bin.zip')) {
+                throw new GradleException("${dir} must use Gradle 9.9.1")
+            }
+        }
+
+        def oldReferences = []
+        fileTree(sourceRoot) {
+            include '**/*.yaml', '**/*.yml', '**/*.ftl', '**/*.json', '**/*.gradle', '**/*.properties'
+            exclude '**/build/**', '**/.gradle/**'
+        }.each { candidate ->
+            def text = candidate.getText('UTF-8')
+            if (text.contains('datapack-1.21.8')) {
+                oldReferences << candidate.absolutePath
+            }
+        }
+        if (!oldReferences.isEmpty()) {
+            throw new GradleException('Old generator references remain: ' + oldReferences.join(', '))
+        }
+    }
+}
+
+tasks.register('pluginZip', Zip) {
+    group = 'build'
+    description = 'Builds the installable MCreator generator plugin archive.'
+    dependsOn tasks.named('validatePlugin')
+    archiveFileName = "${pluginId}-${mcreatorVersion}.zip"
+    destinationDirectory = layout.buildDirectory.dir('dist')
+
+    from(projectDir) {
+        include 'plugin.json'
+        include 'LICENSE'
+        include 'README.md'
+        include 'CHANGELOG.md'
+        include 'MIGRATION-REPORT.md'
+        include 'TEST-SELF-CHECK.md'
+        include 'apis/**'
+    }
+
+    from('src') {
+        include 'datapack-1.21.10/**'
+        include 'neoforge-1.21.10/**'
+        include 'resourcepack-1.21.10/**'
+        exclude '**/.gradle/**'
+        exclude '**/build/**'
+        exclude '**/*.log'
+    }
+}
+
+tasks.named('assemble') {
+    dependsOn tasks.named('pluginZip')
+}
