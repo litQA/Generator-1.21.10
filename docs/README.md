@@ -1,7 +1,7 @@
 # Minecraft 1.21.10 Generator
 
-Generator plugin for MCreator 2026.3 targeting Minecraft 1.21.10 and NeoForge
-21.10.64. The plugin contains three generator flavors:
+Generator plugin for MCreator 2026.3 stable, targeting Minecraft 1.21.10 and
+NeoForge 21.10.64. The plugin contains three generator flavors:
 
 - `neoforge-1.21.10`: NeoForge mod generator
 - `datapack-1.21.10`: data pack generator
@@ -14,29 +14,32 @@ composition used by the reference 1.21.8 generator.
 
 | Component | Version |
 | --- | --- |
-| MCreator | 2026.3.44621 through 2026.3.x |
+| MCreator | 2026.3 stable, build 48716, through the supported 2026.3.x range |
 | Minecraft | 1.21.10 |
 | NeoForge | 21.10.64 |
+| Plugin build Java | 25 |
 | Generated mod Java | 21 |
-| Generator workspace Gradle | 9.9.1 |
-| Plugin build JDK | 21 or newer; MCreator 2026.3 runs on Java 25 |
+| Generated workspace Gradle | 9.9.2 |
+
+The supported MCreator version numbers are declared in `plugin.json` and are
+validated by the build.
 
 ## Source layout
 
 ```text
 plugin.json                         Plugin metadata and version
-build.gradle                        Validation and ZIP packaging
+build.gradle                        Validation, packaging, and installation
 settings.gradle
 gradle.properties
-gradle/wrapper/                     Gradle 9.9.1 wrapper
+gradle/wrapper/                     Gradle 9.9.2 wrapper
 apis/neoforge-1.21.10.yaml          Generator API descriptor
 src/neoforge-1.21.10/               NeoForge generator sources
 src/datapack-1.21.10/               Data pack generator sources
 src/resourcepack-1.21.10/           Resource pack generator sources
-README.md
+docs/README.md
+docs/MIGRATION-REPORT.md
+docs/TEST-SELF-CHECK.md
 CHANGELOG.md
-MIGRATION-REPORT.md
-TEST-SELF-CHECK.md
 LICENSE
 ```
 
@@ -47,6 +50,8 @@ to the archive root, so the installed layout is:
 plugin.json
 LICENSE
 apis/
+docs/
+CHANGELOG.md
 neoforge-1.21.10/
 datapack-1.21.10/
 resourcepack-1.21.10/
@@ -54,7 +59,7 @@ resourcepack-1.21.10/
 
 ## Build
 
-Run from this directory with a JDK that Gradle can use:
+Run from this directory with JDK 25:
 
 ```text
 gradlew.bat clean build
@@ -62,34 +67,34 @@ gradlew.bat clean build
 
 On Unix-like hosts use `./gradlew clean build`.
 
-The build performs deterministic structural validation before creating the
-archive:
-
-- plugin ID and supported MCreator versions;
-- presence of all three `generator.yaml` entry points;
-- NeoForge version and `datapack-1.21.10` import;
-- data pack and resource pack formats;
-- Gradle 9.9.1 wrapper URLs;
-- absence of `datapack-1.21.8` references in generator sources.
+The build validates the plugin ID, supported MCreator versions, delivery
+documents, generator entry points, NeoForge build version, data pack import,
+pack formats, Gradle wrapper versions, obsolete type lookups, and stale
+generator references before creating the archive.
 
 The output is:
 
 ```text
-build/dist/generator-1.21.10-2026.3.zip
+build/dist/generator-1.21.10.zip
 ```
 
-The standards document contains two conflicting archive-name rules. Section
-4.5.1 requires `{plugin_id}-{mcreator_version}.zip` and declares that rule the
-single source of truth; a later section mentions `{plugin_id}.zip`. This project
-follows section 4.5.1 and keeps the version out of the archive name. The
-inconsistency is recorded in `MIGRATION-REPORT.md`.
+After creating the archive, the build installs it into:
+
+- the workspace `apps/2026.3/plugins` directory;
+- the MCreator installation passed through `-PmcreatorAppDir` or the
+  `MCREATOR_APP_DIR` environment variable, when provided;
+- the standards-mandated project QA archive directory.
+
+The QA archive copy is specific to this project's internal verification
+workflow. Other consumers can use the workspace plugin directory or provide
+their own MCreator installation path.
 
 ## Installation for testing
 
 1. Build the plugin ZIP.
 2. Close MCreator.
-3. Copy the ZIP into the MCreator installation's `plugins` directory.
-4. Start MCreator 2026.3.44621 or a later 2026.3.x build.
+3. Install the ZIP in the MCreator 2026.3 `plugins` directory.
+4. Start MCreator with Java plugins enabled.
 5. Create a NeoForge workspace with Minecraft 1.21.10.
 6. Run workspace setup, create a block, an item, and a procedure, then generate
    and build the workspace.
@@ -102,11 +107,11 @@ discovery loads the three `generator.yaml` files from the archive root.
 The version is stored in `plugin.json` and read by `build.gradle`. Format:
 
 ```text
-2026.3-<major>.<minor>.<patch>.<modification>-beta
+2026.3-<major>.<minor>.<patch>.<revision>-beta
 ```
 
-The modification component is monotonic. The patch component is advanced once
-at the end of a development round. The archive name intentionally omits the
+The revision component is monotonic. The patch component is advanced once at
+the end of a development round. The archive name intentionally omits the
 plugin version.
 
 ## License

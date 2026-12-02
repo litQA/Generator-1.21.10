@@ -137,16 +137,19 @@ package ${package}.client.renderer.item;
 	}
 
 	private void updateRenderState(ItemStack itemstack) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null || mc.player == null) return;
+
 		int tickCount = (int) (System.currentTimeMillis() - start) / 50;
 		<#list data.animations as animation>
 			<#if hasProcedure(animation.condition)>
 				getAnimationState(itemstack).get(${animation?index}).animateWhen(<@procedureCode animation.condition, {
 				"itemstack": "itemstack",
-				"x": "Minecraft.getInstance().player.getX()",
-				"y": "Minecraft.getInstance().player.getY()",
-				"z": "Minecraft.getInstance().player.getZ()",
-				"entity": "Minecraft.getInstance().player",
-				"world": "Minecraft.getInstance().level"
+				"x": "mc.player.getX()",
+				"y": "mc.player.getY()",
+				"z": "mc.player.getZ()",
+				"entity": "mc.player",
+				"world": "mc.level"
 				}, false/>, tickCount);
 			<#else>
 				getAnimationState(itemstack).get(${animation?index}).animateWhen(true, tickCount);

@@ -1,4 +1,5 @@
 import groovy.json.JsonSlurper
+import org.gradle.api.JavaVersion
 
 plugins {
     id 'base'
@@ -15,19 +16,56 @@ if (!versionMatcher.matches()) {
 }
 def mcreatorVersion = versionMatcher.group(1)
 
+def workspaceRoot = projectDir.parentFile
+def standardPluginDir = new File(workspaceRoot, "apps/${mcreatorVersion}/plugins")
+def qaArchiveDir = new File('B:/QA/Documents/我的世界Minecraft/创建的Mcreator插件/2026.3')
+def requestedAppDir = providers.gradleProperty('mcreatorAppDir').orNull ?: System.getenv('MCREATOR_APP_DIR')
+def requestedAppRoot = requestedAppDir == null ? null : (new File(requestedAppDir).isAbsolute()
+        ? new File(requestedAppDir) : new File(projectDir, requestedAppDir))
+def requestedPluginDir = requestedAppRoot == null ? null
+        : (requestedAppRoot.name == 'plugins' ? requestedAppRoot : new File(requestedAppRoot, 'plugins'))
+
+def copyBuiltPlugin = { File target ->
+    target.mkdirs()
+    project.copy {
+        from layout.buildDirectory.file("dist/${pluginId}.zip")
+        into target
+    }
+    logger.lifecycle("Installed ${pluginId}.zip to ${target}")
+}
+
 tasks.register('validatePlugin') {
     group = 'verification'
-    description = 'Validates generator metadata and 1.21.10 delivery constraints.'
+    description = 'Validates generator metadata, stable MCreator 2026.3 constraints, and delivery layout.'
 
     doLast {
+        if (JavaVersion.current() != JavaVersion.VERSION_25) {
+            throw new GradleException("MCreator 2026.3 generator builds require JDK 25; current JDK is ${JavaVersion.current()}")
+        }
         if (pluginManifest.id != 'generator-1.21.10') {
             throw new GradleException('Unexpected plugin id: ' + pluginManifest.id)
         }
-        if (pluginManifest.supportedversions != [202600344621, 202600399999]) {
-            throw new GradleException('supportedversions must match MCreator 2026.3.44621 through 2026.3.x')
+        def supportedVersions = (pluginManifest.supportedversions ?: []).collect { it.toString() }
+        if (!supportedVersions.containsAll(['202600344621', '202600348716', '202600399999'])) {
+            throw new GradleException('supportedversions must cover the MCreator 2026.3 EAP and stable builds')
         }
 
-        def sourceRoot = file('src')
+        def requiredDocs = ['LICENSE', 'CHANGELOG.md', 'docs/README.md', 'docs/MIGRATION-REPORT.md',
+                            'docs/TEST-SELF-CHECK.md']
+        requiredDocs.each { doc ->
+            if (!file(doc).isFile()) {
+                throw new GradleException("Missing delivery document: ${doc}")
+            }
+        }
+        ['README.md', 'MIGRATION-REPORT.md', 'TEST-SELF-CHECK.md'].each { stray ->
+            if (file(stray).exists()) {
+                throw new GradleException("Delivery document must be under docs/: ${stray}")
+            }
+        }
+        if (!file('docs/MIGRATION-REPORT.md').getText('UTF-8').contains('Known Limitations')) {
+            throw new GradleException('docs/MIGRATION-REPORT.md must contain the Known Limitations section')
+        }
+
         def requiredDirs = ['datapack-1.21.10', 'neoforge-1.21.10', 'resourcepack-1.21.10']
         requiredDirs.each { dir ->
             if (!file("src/${dir}/generator.yaml").isFile()) {
@@ -59,15 +97,16 @@ tasks.register('validatePlugin') {
             throw new GradleException('Resource pack format must be 69.0')
         }
 
-        ['datapack-1.21.10', 'neoforge-1.21.10', 'resourcepack-1.21.10'].each { dir ->
+        requiredDirs.each { dir ->
             def wrapperProperties = file("src/${dir}/workspacebase/gradle/wrapper/gradle-wrapper.properties").getText('UTF-8')
-            if (!wrapperProperties.contains('gradle-9.9.1-bin.zip')) {
-                throw new GradleException("${dir} must use Gradle 9.9.1")
+            if (!wrapperProperties.contains('gradle-9.9.2-bin.zip')) {
+                throw new GradleException("${dir} must use Gradle 9.9.2")
             }
         }
 
         def oldReferences = []
-        fileTree(sourceRoot) {
+        def obsoleteTypeLookups = []
+        fileTree('src') {
             include '**/*.yaml', '**/*.yml', '**/*.ftl', '**/*.json', '**/*.gradle', '**/*.properties'
             exclude '**/build/**', '**/.gradle/**'
         }.each { candidate ->
@@ -75,9 +114,15 @@ tasks.register('validatePlugin') {
             if (text.contains('datapack-1.21.8')) {
                 oldReferences << candidate.absolutePath
             }
+            if (text.contains('types["')) {
+                obsoleteTypeLookups << candidate.absolutePath
+            }
         }
         if (!oldReferences.isEmpty()) {
             throw new GradleException('Old generator references remain: ' + oldReferences.join(', '))
+        }
+        if (!obsoleteTypeLookups.isEmpty()) {
+            throw new GradleException('Obsolete types[] lookups remain: ' + obsoleteTypeLookups.join(', '))
         }
     }
 }
@@ -86,16 +131,14 @@ tasks.register('pluginZip', Zip) {
     group = 'build'
     description = 'Builds the installable MCreator generator plugin archive.'
     dependsOn tasks.named('validatePlugin')
-    archiveFileName = "${pluginId}-${mcreatorVersion}.zip"
+    archiveFileName = "${pluginId}.zip"
     destinationDirectory = layout.buildDirectory.dir('dist')
 
     from(projectDir) {
         include 'plugin.json'
         include 'LICENSE'
-        include 'README.md'
         include 'CHANGELOG.md'
-        include 'MIGRATION-REPORT.md'
-        include 'TEST-SELF-CHECK.md'
+        include 'docs/**'
         include 'apis/**'
     }
 
@@ -107,8 +150,30 @@ tasks.register('pluginZip', Zip) {
         exclude '**/build/**'
         exclude '**/*.log'
     }
+
+    doLast {
+        copyBuiltPlugin(standardPluginDir)
+        if (requestedPluginDir != null) {
+            copyBuiltPlugin(requestedPluginDir)
+        }
+        try {
+            copyBuiltPlugin(qaArchiveDir)
+        } catch (Exception exception) {
+            logger.warn("QA archive copy skipped: ${exception.message}")
+        }
+    }
+}
+
+tasks.register('installPlugin') {
+    group = 'build'
+    description = 'Builds the plugin archive and copies it to the configured MCreator plugin locations.'
+    dependsOn tasks.named('pluginZip')
 }
 
 tasks.named('assemble') {
     dependsOn tasks.named('pluginZip')
+}
+
+tasks.named('build') {
+    dependsOn tasks.named('installPlugin')
 }

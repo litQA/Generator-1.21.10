@@ -1,52 +1,69 @@
 # Changelog
 
+Current version: `2026.3-1.0.2.25-beta`.
+
 ## New Content
 
-- Initial Minecraft 1.21.10 generator delivery for MCreator 2026.3.44621.
+- MCreator 2026.3 stable build 48716 support for Minecraft 1.21.10.
 - NeoForge 21.10.64 mod generator with Java 21 and ModDevGradle 2.0.148.
 - Data pack and resource pack generators for Minecraft 1.21.10.
 - Generator API descriptor for NeoForge 21.10.64.
 - Base-type registration for blocks, items, block entities, entities, and
   generated features.
-- Gradle 9.9.1 wrappers for the plugin build and all generated workspaces.
+- Gradle 9.9.2 wrappers for the plugin build and all generated workspaces.
+- Automatic installation of the plugin archive into the workspace
+  `apps/2026.3/plugins` directory and the project QA archive.
 
 ## Changes
 
+- The plugin build requires JDK 25 to match MCreator 2026.3.
 - Generator sources use the `src/<generator>-1.21.10` layout while the
   installed archive keeps generator directories at its root.
+- Delivery documents other than `LICENSE` and `CHANGELOG.md` are located under
+  `docs/`.
+- The plugin archive is named `generator-1.21.10.zip`.
+- Compatibility metadata covers both the pre-release data-table build and the
+  exact stable build 48716.
+- Stable generator templates were audited for JSON escaping, pack metadata,
+  key mappings, entity procedures, and animated item rendering.
 - Data pack format is 88.0 and resource pack format is 69.0 using
   `min_format` and `max_format`.
 - Generated NeoForge metadata omits obsolete `modLoader` and `loaderVersion`
   fields and retains the 1.21.10 `logoFile` field.
 - Mixin injectors default to `require = 0` as required by the project
   requirements.
-- The plugin archive follows standards section 4.5.1:
-  `generator-1.21.10-2026.3.zip`.
 
 ## Fixes
 
-Fixed 3 bug(s).
+Fixed 9 bug(s).
 
-- Empty base-type collections no longer suppress block, item, entity,
-  block-entity, and feature registry generation.
-- Obsolete bracket-style `types["..."]` lookups no longer appear in the mod
+- Empty base-type collections suppressed block, item, entity, block-entity,
+  and feature registry generation.
+- Obsolete bracket-style `types["..."]` lookups were present in the mod
   initializer template.
-- The data pack and resource pack metadata now use 1.21.10 format values.
+- Data pack and resource pack metadata used 1.21.8 format values.
+- Advancement and enchantment JSON output was invalid when names or
+  descriptions contained quotes.
+- Pack and mod metadata descriptions containing line breaks were emitted
+  verbatim.
+- Mouse-bound key mappings were classified as keyboard bindings.
+- The non-boss entity procedure used a non-portable teleport predicate.
+- Animated item rendering could dereference a missing client player or level.
+- MCreator 2026.3 stable rejected the plugin because its compatibility list
+  contained only the pre-release build number.
 
 ## Known Limitations
 
 - The new optional MCreator 2026.2 and 2026.3 mod-element features are not
   ported in this delivery. The complete item-by-item status is recorded in
-  `MIGRATION-REPORT.md`.
-- The plugin has passed Gradle structural validation, archive inspection, and
-  a headless MCreator generator-configuration load, but a complete GUI
-  plugin-load and generated-workspace build still requires the real-device
-  test checklist in `TEST-SELF-CHECK.md`.
-- The separate official-MDK API build was blocked by a connection timeout to
-  `maven.neoforged.net` while resolving `neoform-runtime:2.0.31`; no generated
-  code compile result is claimed from that attempt.
-- The 1.21.8 generator did not contain an `apis/` directory or a standalone
-  language directory. The API descriptor is supplied; language files continue
-  to be generated through the existing `language_file` specification.
-- The workspace base wrapper configuration targets Gradle 9.9.1, while the
-  upstream MDK snapshot uses 9.9.2. The project specification takes precedence.
+  `docs/MIGRATION-REPORT.md`.
+- The plugin has passed Gradle structural validation, archive inspection,
+  workspace installation, and stable generator-configuration checks. A
+  complete GUI plugin-load and generated-workspace build still requires the
+  real-device checklist in `docs/TEST-SELF-CHECK.md`.
+- Generated block, item, and procedure code has not been compiled in a real
+  workspace for this delivery. The official-MDK dependency check was affected
+  by a remote connection timeout during an earlier attempt.
+- The 1.21.8 generator did not contain a standalone language directory.
+  Language files continue to be generated through the existing
+  `language_file` specification.

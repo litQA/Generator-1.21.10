@@ -6,16 +6,18 @@ item in a normal MCreator desktop session and record the result.
 ## Test setup
 
 1. Build the plugin with `gradlew.bat clean build` or `./gradlew clean build`.
-2. Confirm `build/dist/generator-1.21.10-2026.3.zip` exists.
+2. Confirm `build/dist/generator-1.21.10.zip` exists.
 3. Close MCreator.
-4. Copy the ZIP into the `plugins` directory of a clean MCreator
-   2026.3.44621 or later 2026.3.x installation.
-5. Start MCreator with Java plugins enabled.
-6. Confirm the log contains the plugin ID and the three generator names.
+4. Confirm the build copied the ZIP to the workspace
+   `apps/2026.3/plugins` directory.
+5. Confirm the same ZIP is present in the MCreator 2026.3 installation's
+   `plugins` directory used for the test.
+6. Start MCreator with Java plugins enabled.
+7. Confirm the log contains the plugin ID and the three generator names.
 
 ## Plugin load
 
-- [ ] MCreator starts without a plugin compatibility error.
+- [ ] MCreator 2026.3 stable starts without a plugin compatibility error.
 - [ ] The plugin appears as `Minecraft 1.21.10 Generator`.
 - [ ] `NeoForge for 1.21.10 (21.10.64)` is selectable when creating a workspace.
 - [ ] The data pack and resource pack generator options are selectable.
@@ -32,7 +34,7 @@ item in a normal MCreator desktop session and record the result.
 - [ ] Save, close, and reopen the workspace.
 - [ ] The block, item, and procedure are still present and editable.
 - [ ] Run code generation.
-- [ ] Build the generated workspace with its Gradle 9.9.1 wrapper.
+- [ ] Build the generated workspace with its Gradle 9.9.2 wrapper.
 
 ## Output checks
 
@@ -43,9 +45,11 @@ item in a normal MCreator desktop session and record the result.
       69.0 as appropriate.
 - [ ] The block, item, and procedure registration code is present.
 - [ ] No generated Java source contains `types["base:`.
-- [ ] No generated build file targets a Gradle version other than 9.9.1.
+- [ ] No generated build file targets a Gradle version other than 9.9.2.
 - [ ] The generated workspace has no duplicate registry or missing base-type
       error.
+- [ ] Advancement, enchantment, and pack metadata containing quotes or line
+      breaks produce valid JSON and TOML.
 
 ## Optional feature checks
 
@@ -55,24 +59,23 @@ item in a normal MCreator desktop session and record the result.
 
 ## Real-device acceptance baseline
 
-The delivery is accepted only when the plugin loads in MCreator 2026.3, the
-minimal workspace above generates and builds without a generator error, and the
-output checks pass. Optional 2026.2/2026.3 features not listed in this
+The delivery is accepted only when the plugin loads in MCreator 2026.3 stable,
+the minimal workspace above generates and builds without a generator error, and
+the output checks pass. Optional 2026.2/2026.3 features not listed in this
 delivery's migration report are outside the blocking acceptance scope.
 
 ## Current local status
 
-- Plugin Gradle build: passed.
+- Plugin Gradle build with JDK 25 and Gradle 9.9.2: passed.
 - ZIP structure and metadata validation: passed.
-- Headless MCreator plugin and generator configuration load: passed. The
-  target plugin loaded, and all three generators initialized with their
-  expected roots and `experimental` status. Auxiliary official core,
-  localization, and theme plugins report missing `supportedversions` warnings
-  in the harness.
+- Workspace `apps/2026.3/plugins` installation: passed.
+- MCreator installation `plugins` installation: passed.
+- QA archive copy: passed.
+- Headless MCreator 2026.3 stable generator configuration load: passed. The
+  target plugin loaded, and the NeoForge, data pack, and resource pack
+  generator configurations initialized with the expected roots and status.
 - MCreator GUI load: not completed because the available headless Windows
   session could not create the MCreator window. This is the remaining
   real-device check.
 - Generated block/item/procedure workspace build: pending the same real-device
-  check. A separate official-MDK API build was blocked by a
-  `maven.neoforged.net` connection timeout while resolving
-  `neoform-runtime:2.0.31`.
+  check.

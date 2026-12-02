@@ -5,17 +5,53 @@
 | Field | Value |
 | --- | --- |
 | Plugin ID | `generator-1.21.10` |
-| Target MCreator | 2026.3.44621 through 2026.3.x |
+| Target MCreator | 2026.3 stable, build 48716, through 2026.3.x |
 | Source baseline | Supplied `generator-1.21.8` NeoForge, data pack, and resource pack generators |
 | Target Minecraft | 1.21.10 |
 | Target NeoForge | 21.10.64 |
+| Plugin build Java | 25 |
 | Generated mod Java | 21 |
-| Generator workspace Gradle | 9.9.1 |
+| Generator workspace Gradle | 9.9.2 |
 | Plugin license | GPL-3.0 |
 
 The source baseline is the supplied 1.21.8 generator tree. The target is the
 first MCreator 2026.3 generator for Minecraft 1.21.10 / NeoForge 21.10.64. No
 official MCreator 1.21.10 generator was available in the supplied references.
+
+This delivery was rebased from the MCreator 2026.3 pre-release sources to the
+2026.3 stable build 48716. The stable source snapshot was compared with the
+pre-release source snapshot: 19,042 files are common, 97 changed, no file was
+removed, and 50 files were added. The additions are chiefly localization,
+help, and plugin metadata resources. The generator templates and the relevant
+stable core fixes were audited before applying the rebase.
+
+The compatibility metadata retains the data-table EAP build plus the exact
+stable build number. MCreator's stable compatibility check requires the exact
+`versionlong`, so the stable build cannot load from a range endpoint alone.
+
+## Stable 2026.3 source audit
+
+The stable source changes were reviewed for generator impact. The following
+compatible safeguards were ported:
+
+- JSON string escaping for data pack advancement titles/descriptions and
+  enchantment descriptions.
+- Newline-preserving escaping for pack descriptions and NeoForge mod metadata.
+- Unmapped key value handling for mouse-bound key mappings.
+- The portable `canUsePortal(true)` predicate for the non-boss entity
+  procedure.
+- Null client player/level guard in animated item renderer updates.
+
+Stable core changes such as fragment deduplication, case-insensitive orphan
+detection, recipe validation, and item metadata minimums require no additional
+generator template changes for this delivery. Changes that depend on
+post-1.21.10 block tags, data maps, block transformers, or 26.3 rendering APIs
+were not copied because they are unavailable in NeoForge 21.10.64.
+
+The build tooling now follows the current data table: the plugin build and all
+generated workspaces use Gradle 9.9.2, and the plugin build requires JDK 25.
+The generated mod remains Java 21 because that is the Java level of Minecraft
+1.21.10 and NeoForge 21.10.64.
 
 ## Applicable feature interval
 
@@ -165,31 +201,37 @@ applicable interval and are intentionally not mapped.
 | Types map shape | Replaced obsolete `types["base:..."]` lookups with `types.base_*?has_content`. |
 | Base types | Added `block`, `item`, `blockentity`, `entity`, and `feature` base types to the relevant definitions so 2026.3 global templates run. |
 | Resource-pack formats | Replaced 1.21.8 `pack_format` values with 1.21.10 `min_format`/`max_format` 88.0 and 69.0. |
-| Build tooling | Updated the workspace base to ModDevGradle 2.0.148, Java 21, and Gradle 9.9.1. |
+| Build tooling | Updated the workspace base to ModDevGradle 2.0.148, Java 21, and Gradle 9.9.2. The plugin build requires JDK 25. |
 | Mod metadata | Removed obsolete `modLoader`/`loaderVersion`; retained 1.21.10 `logoFile` and dependency declarations. |
 | Mixins | Kept the `net.mcreator.<modid>.mixin` package and changed injector default requirement to 0. |
 | Source layout | Moved generator trees under `src/`; the ZIP task maps them back to the archive root. |
-| Archive naming | Standards section 4.5.1 is used: `generator-1.21.10-2026.3.zip`. The conflicting later `{plugin_id}.zip` wording is recorded here and is not implemented. |
+| Archive naming | The v1.6 rule is used: `generator-1.21.10.zip`, without a version number. |
+| Documentation layout | `LICENSE` and `CHANGELOG.md` remain at the source root; all other delivery documents are under `docs/`. |
+| Installation | The build installs the archive into the workspace `apps/2026.3/plugins` directory and the standards-mandated QA archive. |
 
 ## Validation evidence
 
 | Check | Result |
 | --- | --- |
-| Plugin Gradle build | Passed with Gradle 9.9.1 and JDK 25. |
+| Plugin Gradle build | Passed with Gradle 9.9.2 and JDK 25. |
 | Metadata/schema validation task | Passed. |
-| ZIP structure | 1,205 entries; root `plugin.json`, `LICENSE`, `apis/`, delivery documents, and three generator directories; no `src/` prefix. |
+| ZIP structure | 1,206 entries; root `plugin.json`, `LICENSE`, `apis/`, `docs/`, `CHANGELOG.md`, and three generator directories; no `src/` prefix. |
 | Data/resource pack format checks | Passed for 88.0 and 69.0. |
 | Old `datapack-1.21.8` references | None in `src/`. |
-| Headless MCreator generator configuration load | Passed: the target plugin loaded, and `neoforge-1.21.10`, `datapack-1.21.10`, and `resourcepack-1.21.10` all initialized with the expected source/resource roots and `experimental` status. Auxiliary core/localization/theme plugins report missing `supportedversions` warnings in the harness. |
+| Obsolete bracket type lookups | None in `src/`. |
+| Workspace plugin installation | Passed for `apps/2026.3/plugins`. |
+| MCreator installation plugin copy | Passed for the supplied MCreator 2026.3 stable `plugins` directory. |
+| QA archive copy | Passed for the standards-mandated project archive path. |
+| MCreator stable headless generator configuration load | Passed against the stable build. The target plugin loaded, and all three generator configurations initialized with the expected roots and `experimental` status. |
+| Supported-version metadata | Covers the data-table EAP build and the stable build 48716 required by MCreator's exact-version compatibility check. |
 | MCreator GUI plugin load | Not completed; the headless Windows session could not create the MCreator window. |
 | Minimal block/item/procedure workspace build | Pending the real-device test. |
-| MDK NeoForge sample API build | Blocked by dependency fetch: `net.neoforged:neoform-runtime:2.0.31` could not be resolved from `https://maven.neoforged.net/releases/` (`Connection timed out`). |
 | NeoForge 1.21.10 API compilation of generated samples | Pending a real MCreator workspace build. |
 
 ## Known Limitations
 
 - **Real-device validation is outstanding.** The plugin archive, metadata,
-  headless plugin load, and all three generator configurations have passed
+  stable source audit, and workspace installation have passed automated
   validation, but MCreator was not able to open a usable window in the headless
   execution environment. The checklist in `TEST-SELF-CHECK.md` remains the
   acceptance gate.
@@ -203,13 +245,9 @@ applicable interval and are intentionally not mapped.
 - **The 1.21.10 API surface was not exhaustively verified.** The port uses the
   supplied MDK, NeoForge 21.10.64 sources, and client artifact. Generated code
   should be compiled in a real workspace before release.
-- **The MDK dependency endpoint was unavailable during verification.** The
-  official 1.21.10 MDK build stopped while resolving
-  `net.neoforged:neoform-runtime:2.0.31` from `maven.neoforged.net`. This was a
-  remote connection timeout, so it does not establish a generated-code compile
-  result either way.
-- **The standards document has an internal archive-name conflict.** This
-  delivery follows section 4.5.1 and documents the conflict above.
+- **Generated-code compilation was not re-run for this stable rebase.** Earlier
+  MDK dependency retrieval was interrupted by a remote timeout, and the real
+  workspace build remains the authoritative compile validation.
 - **The baseline generator had no `apis/` directory or standalone language
   directory.** A name-only NeoForge API descriptor was added. Language output
   continues through the generator's `language_file` specification.
