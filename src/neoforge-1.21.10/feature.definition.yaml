@@ -29,5 +29,5 @@ global_templates:
     hidden: true
 
 base_types:
-  - feature
+  - type: feature
     condition: hasGenerationConditions()

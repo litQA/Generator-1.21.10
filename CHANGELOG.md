@@ -1,6 +1,6 @@
 # Changelog
 
-Current version: `2026.3-1.0.2.25-beta`.
+Current version: `2026.3-1.0.3.26-beta`.
 
 ## New Content
 
@@ -11,8 +11,6 @@ Current version: `2026.3-1.0.2.25-beta`.
 - Base-type registration for blocks, items, block entities, entities, and
   generated features.
 - Gradle 9.9.2 wrappers for the plugin build and all generated workspaces.
-- Automatic installation of the plugin archive into the workspace
-  `apps/2026.3/plugins` directory and the project QA archive.
 
 ## Changes
 
@@ -32,10 +30,13 @@ Current version: `2026.3-1.0.2.25-beta`.
   fields and retains the 1.21.10 `logoFile` field.
 - Mixin injectors default to `require = 0` as required by the project
   requirements.
+- The build produces only the plugin archive; copying it into a workspace or
+  MCreator plugin directory is a manual step.
+- The installable archive excludes development documents and the changelog.
 
 ## Fixes
 
-Fixed 9 bug(s).
+Fixed 11 bug(s).
 
 - Empty base-type collections suppressed block, item, entity, block-entity,
   and feature registry generation.
@@ -51,6 +52,10 @@ Fixed 9 bug(s).
 - Animated item rendering could dereference a missing client player or level.
 - MCreator 2026.3 stable rejected the plugin because its compatibility list
   contained only the pre-release build number.
+- The Feature definition used a malformed base-type entry, so generated Feature
+  registries could be omitted from the mod initializer.
+- Development documents and the changelog were included in the installable
+  plugin archive.
 
 ## Known Limitations
 

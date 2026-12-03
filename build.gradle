@@ -1,6 +1,8 @@
 import groovy.json.JsonSlurper
 import org.gradle.api.JavaVersion
 
+import java.util.zip.ZipFile
+
 plugins {
     id 'base'
 }
@@ -16,23 +18,8 @@ if (!versionMatcher.matches()) {
 }
 def mcreatorVersion = versionMatcher.group(1)
 
-def workspaceRoot = projectDir.parentFile
-def standardPluginDir = new File(workspaceRoot, "apps/${mcreatorVersion}/plugins")
-def qaArchiveDir = new File('B:/QA/Documents/我的世界Minecraft/创建的Mcreator插件/2026.3')
-def requestedAppDir = providers.gradleProperty('mcreatorAppDir').orNull ?: System.getenv('MCREATOR_APP_DIR')
-def requestedAppRoot = requestedAppDir == null ? null : (new File(requestedAppDir).isAbsolute()
-        ? new File(requestedAppDir) : new File(projectDir, requestedAppDir))
-def requestedPluginDir = requestedAppRoot == null ? null
-        : (requestedAppRoot.name == 'plugins' ? requestedAppRoot : new File(requestedAppRoot, 'plugins'))
-
-def copyBuiltPlugin = { File target ->
-    target.mkdirs()
-    project.copy {
-        from layout.buildDirectory.file("dist/${pluginId}.zip")
-        into target
-    }
-    logger.lifecycle("Installed ${pluginId}.zip to ${target}")
-}
+def zipFileName = "${pluginId}.zip"
+def archiveFile = layout.buildDirectory.file("dist/${zipFileName}")
 
 tasks.register('validatePlugin') {
     group = 'verification'
@@ -64,6 +51,60 @@ tasks.register('validatePlugin') {
         }
         if (!file('docs/MIGRATION-REPORT.md').getText('UTF-8').contains('Known Limitations')) {
             throw new GradleException('docs/MIGRATION-REPORT.md must contain the Known Limitations section')
+        }
+
+        // Validate the subset of YAML that the 2026.3 base-type loader interprets.
+        // A list item may be a plain base-type name or a mapping with a `type` key.
+        fileTree('src/neoforge-1.21.10') {
+            include '*.definition.yaml'
+        }.each { definitionFile ->
+            def lines = definitionFile.readLines('UTF-8')
+            def baseTypesLine = lines.findIndexOf { it.trim() == 'base_types:' }
+            if (baseTypesLine < 0) {
+                return
+            }
+
+            int index = baseTypesLine + 1
+            int itemNumber = 0
+            while (index < lines.size()) {
+                def line = lines[index]
+                if (line.trim().isEmpty()) {
+                    index++
+                    continue
+                }
+                if (!line.startsWith('  ')) {
+                    break
+                }
+                if (!line.trim().startsWith('- ')) {
+                    index++
+                    continue
+                }
+
+                itemNumber++
+                def itemText = line.trim().substring(2).trim()
+                def isMappingEntry = itemText.contains(':')
+                if (isMappingEntry && !itemText.startsWith('type:')) {
+                    throw new GradleException(
+                            "base_types item ${itemNumber} in ${definitionFile.name} must declare type when using a mapping")
+                }
+
+                index++
+                while (index < lines.size()) {
+                    def continuation = lines[index]
+                    if (continuation.trim().isEmpty()) {
+                        index++
+                        continue
+                    }
+                    if (!continuation.startsWith('    ')) {
+                        break
+                    }
+                    if (!isMappingEntry) {
+                        throw new GradleException(
+                                "base_types item ${itemNumber} in ${definitionFile.name} is a mapping without a type key")
+                    }
+                    index++
+                }
+            }
         }
 
         def requiredDirs = ['datapack-1.21.10', 'neoforge-1.21.10', 'resourcepack-1.21.10']
@@ -131,14 +172,12 @@ tasks.register('pluginZip', Zip) {
     group = 'build'
     description = 'Builds the installable MCreator generator plugin archive.'
     dependsOn tasks.named('validatePlugin')
-    archiveFileName = "${pluginId}.zip"
+    archiveFileName = zipFileName
     destinationDirectory = layout.buildDirectory.dir('dist')
 
     from(projectDir) {
         include 'plugin.json'
         include 'LICENSE'
-        include 'CHANGELOG.md'
-        include 'docs/**'
         include 'apis/**'
     }
 
@@ -150,24 +189,48 @@ tasks.register('pluginZip', Zip) {
         exclude '**/build/**'
         exclude '**/*.log'
     }
-
-    doLast {
-        copyBuiltPlugin(standardPluginDir)
-        if (requestedPluginDir != null) {
-            copyBuiltPlugin(requestedPluginDir)
-        }
-        try {
-            copyBuiltPlugin(qaArchiveDir)
-        } catch (Exception exception) {
-            logger.warn("QA archive copy skipped: ${exception.message}")
-        }
-    }
 }
 
-tasks.register('installPlugin') {
-    group = 'build'
-    description = 'Builds the plugin archive and copies it to the configured MCreator plugin locations.'
+tasks.register('verifyPluginZip') {
+    group = 'verification'
+    description = 'Verifies that the plugin archive contains plugin resources only.'
     dependsOn tasks.named('pluginZip')
+
+    doLast {
+        def archive = archiveFile.get().asFile
+        if (!archive.isFile()) {
+            throw new GradleException("Missing plugin archive: ${archive}")
+        }
+
+        def entryNames = []
+        new ZipFile(archive).withCloseable { zip ->
+            def entries = zip.entries()
+            while (entries.hasMoreElements()) {
+                entryNames.add(entries.nextElement().name)
+            }
+        }
+
+        def requiredEntries = [
+                'plugin.json',
+                'LICENSE',
+                'apis/neoforge-1.21.10.yaml',
+                'datapack-1.21.10/generator.yaml',
+                'neoforge-1.21.10/generator.yaml',
+                'resourcepack-1.21.10/generator.yaml'
+        ]
+        requiredEntries.each { entry ->
+            if (!entryNames.contains(entry)) {
+                throw new GradleException("Plugin archive is missing required entry: ${entry}")
+            }
+        }
+
+        def forbiddenEntries = entryNames.findAll {
+            it == 'CHANGELOG.md' || it.startsWith('docs/') || it.startsWith('src/')
+        }
+        if (!forbiddenEntries.isEmpty()) {
+            throw new GradleException('Plugin archive contains delivery-only entries: ' + forbiddenEntries.join(', '))
+        }
+    }
 }
 
 tasks.named('assemble') {
@@ -175,5 +238,5 @@ tasks.named('assemble') {
 }
 
 tasks.named('build') {
-    dependsOn tasks.named('installPlugin')
+    dependsOn tasks.named('verifyPluginZip')
 }

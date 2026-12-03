@@ -8,10 +8,8 @@ item in a normal MCreator desktop session and record the result.
 1. Build the plugin with `gradlew.bat clean build` or `./gradlew clean build`.
 2. Confirm `build/dist/generator-1.21.10.zip` exists.
 3. Close MCreator.
-4. Confirm the build copied the ZIP to the workspace
-   `apps/2026.3/plugins` directory.
-5. Confirm the same ZIP is present in the MCreator 2026.3 installation's
-   `plugins` directory used for the test.
+4. Copy the ZIP manually to the workspace `apps/2026.3/plugins` directory.
+5. Copy the same ZIP manually to `MCreator20263/plugins`.
 6. Start MCreator with Java plugins enabled.
 7. Confirm the log contains the plugin ID and the three generator names.
 
@@ -51,6 +49,16 @@ item in a normal MCreator desktop session and record the result.
 - [ ] Advancement, enchantment, and pack metadata containing quotes or line
       breaks produce valid JSON and TOML.
 
+## Feature generation
+
+- [ ] Create a Feature with a generation condition.
+- [ ] Generated sources contain `<FeatureName>Feature.java` and the Feature
+      registry in the mod initializer.
+- [ ] The configured-feature and placed-feature JSON files are present under
+      `data/<modid>/worldgen/`.
+- [ ] The workspace has no missing `base_features` guard, base-type error, or
+      Feature template failure.
+
 ## Optional feature checks
 
 - [ ] A generated biome mixin uses package `net.mcreator.<modid>.mixin`.
@@ -67,13 +75,14 @@ delivery's migration report are outside the blocking acceptance scope.
 ## Current local status
 
 - Plugin Gradle build with JDK 25 and Gradle 9.9.2: passed.
-- ZIP structure and metadata validation: passed.
-- Workspace `apps/2026.3/plugins` installation: passed.
-- MCreator installation `plugins` installation: passed.
-- QA archive copy: passed.
+- ZIP structure, archive-content, and metadata validation: passed.
 - Headless MCreator 2026.3 stable generator configuration load: passed. The
   target plugin loaded, and the NeoForge, data pack, and resource pack
   generator configurations initialized with the expected roots and status.
+- Feature base-type resolution: passed. The stable headless check resolved the
+  `feature` base type for a Feature with generation conditions.
+- Manual plugin copies: the final archive is copied to the two locations in
+  Test setup after the last build. The copies are not performed by Gradle.
 - MCreator GUI load: not completed because the available headless Windows
   session could not create the MCreator window. This is the remaining
   real-device check.

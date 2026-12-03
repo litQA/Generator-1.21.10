@@ -28,7 +28,7 @@ validated by the build.
 
 ```text
 plugin.json                         Plugin metadata and version
-build.gradle                        Validation, packaging, and installation
+build.gradle                        Validation and packaging
 settings.gradle
 gradle.properties
 gradle/wrapper/                     Gradle 9.9.2 wrapper
@@ -44,18 +44,19 @@ LICENSE
 ```
 
 All generator resources stay under `src/`. The ZIP task maps those directories
-to the archive root, so the installed layout is:
+to the archive root, so the installable layout is:
 
 ```text
 plugin.json
 LICENSE
 apis/
-docs/
-CHANGELOG.md
 neoforge-1.21.10/
 datapack-1.21.10/
 resourcepack-1.21.10/
 ```
+
+Development documentation and the changelog remain in the source tree and are
+not included in the installable archive.
 
 ## Build
 
@@ -78,25 +79,24 @@ The output is:
 build/dist/generator-1.21.10.zip
 ```
 
-After creating the archive, the build installs it into:
+The build does not copy the archive anywhere. After creating it, copy it
+manually to the two locations used for validation:
 
-- the workspace `apps/2026.3/plugins` directory;
-- the MCreator installation passed through `-PmcreatorAppDir` or the
-  `MCREATOR_APP_DIR` environment variable, when provided;
-- the standards-mandated project QA archive directory.
+1. the workspace `apps/2026.3/plugins` directory;
+2. `MCreator20263/plugins` for the local MCreator installation.
 
-The QA archive copy is specific to this project's internal verification
-workflow. Other consumers can use the workspace plugin directory or provide
-their own MCreator installation path.
+These paths are intentionally outside the build script so the project remains
+portable and contains no machine-specific paths.
 
 ## Installation for testing
 
 1. Build the plugin ZIP.
 2. Close MCreator.
-3. Install the ZIP in the MCreator 2026.3 `plugins` directory.
-4. Start MCreator with Java plugins enabled.
-5. Create a NeoForge workspace with Minecraft 1.21.10.
-6. Run workspace setup, create a block, an item, and a procedure, then generate
+3. Copy the ZIP to `apps/2026.3/plugins`.
+4. Copy the ZIP to `MCreator20263/plugins`.
+5. Start MCreator with Java plugins enabled.
+6. Create a NeoForge workspace with Minecraft 1.21.10.
+7. Run workspace setup, create a block, an item, and a procedure, then generate
    and build the workspace.
 
 The plugin does not require a Java plugin entry point. MCreator's generator

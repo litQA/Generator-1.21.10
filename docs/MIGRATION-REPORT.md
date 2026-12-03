@@ -200,6 +200,7 @@ applicable interval and are intentionally not mapped.
 | --- | --- |
 | Types map shape | Replaced obsolete `types["base:..."]` lookups with `types.base_*?has_content`. |
 | Base types | Added `block`, `item`, `blockentity`, `entity`, and `feature` base types to the relevant definitions so 2026.3 global templates run. |
+| Feature base type | Corrected the Feature definition to use the mapped `type: feature` form. The malformed list entry prevented `base_features` from populating and could fail base-type evaluation. |
 | Resource-pack formats | Replaced 1.21.8 `pack_format` values with 1.21.10 `min_format`/`max_format` 88.0 and 69.0. |
 | Build tooling | Updated the workspace base to ModDevGradle 2.0.148, Java 21, and Gradle 9.9.2. The plugin build requires JDK 25. |
 | Mod metadata | Removed obsolete `modLoader`/`loaderVersion`; retained 1.21.10 `logoFile` and dependency declarations. |
@@ -207,7 +208,8 @@ applicable interval and are intentionally not mapped.
 | Source layout | Moved generator trees under `src/`; the ZIP task maps them back to the archive root. |
 | Archive naming | The v1.6 rule is used: `generator-1.21.10.zip`, without a version number. |
 | Documentation layout | `LICENSE` and `CHANGELOG.md` remain at the source root; all other delivery documents are under `docs/`. |
-| Installation | The build installs the archive into the workspace `apps/2026.3/plugins` directory and the standards-mandated QA archive. |
+| Installation | The build only creates the archive. Copying it to `apps/2026.3/plugins` and `MCreator20263/plugins` is a manual, machine-specific step. |
+| Archive contents | The installable ZIP contains only `plugin.json`, `LICENSE`, `apis/`, and the three generator directories. Development documents and the changelog are excluded. |
 
 ## Validation evidence
 
@@ -215,13 +217,13 @@ applicable interval and are intentionally not mapped.
 | --- | --- |
 | Plugin Gradle build | Passed with Gradle 9.9.2 and JDK 25. |
 | Metadata/schema validation task | Passed. |
-| ZIP structure | 1,206 entries; root `plugin.json`, `LICENSE`, `apis/`, `docs/`, `CHANGELOG.md`, and three generator directories; no `src/` prefix. |
+| Base-type definition validation | Passed; every mapped `base_types` entry declares a `type`, including `type: feature`. |
+| ZIP structure | Plugin-only archive with `plugin.json`, `LICENSE`, `apis/`, and the three generator directories; no `docs/`, `CHANGELOG.md`, or `src/` entries. |
+| Plugin archive size | 1,201 entries in the verified archive build. |
 | Data/resource pack format checks | Passed for 88.0 and 69.0. |
 | Old `datapack-1.21.8` references | None in `src/`. |
 | Obsolete bracket type lookups | None in `src/`. |
-| Workspace plugin installation | Passed for `apps/2026.3/plugins`. |
-| MCreator installation plugin copy | Passed for the supplied MCreator 2026.3 stable `plugins` directory. |
-| QA archive copy | Passed for the standards-mandated project archive path. |
+| Feature base type | Passed in a stable headless check; a Feature with generation conditions resolves `[feature]` and `feature_base_type_present=true`. |
 | MCreator stable headless generator configuration load | Passed against the stable build. The target plugin loaded, and all three generator configurations initialized with the expected roots and `experimental` status. |
 | Supported-version metadata | Covers the data-table EAP build and the stable build 48716 required by MCreator's exact-version compatibility check. |
 | MCreator GUI plugin load | Not completed; the headless Windows session could not create the MCreator window. |
@@ -230,11 +232,10 @@ applicable interval and are intentionally not mapped.
 
 ## Known Limitations
 
-- **Real-device validation is outstanding.** The plugin archive, metadata,
-  stable source audit, and workspace installation have passed automated
-  validation, but MCreator was not able to open a usable window in the headless
-  execution environment. The checklist in `TEST-SELF-CHECK.md` remains the
-  acceptance gate.
+- **Real-device validation is outstanding.** The plugin archive, metadata, and
+  stable source audit have passed automated or local checks, but MCreator was
+  not able to open a usable window in the headless execution environment. The
+  checklist in `TEST-SELF-CHECK.md` remains the acceptance gate.
 - **Post-baseline optional features are not implemented.** The OPEN entries
   above are deliberate scope exclusions, not silent omissions. No blocking
   new-feature item was identified.
