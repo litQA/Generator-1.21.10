@@ -82,22 +82,46 @@ build/dist/generator-1.21.10.zip
 The build does not copy the archive anywhere. After creating it, copy it
 manually to the two locations used for validation:
 
-1. the workspace `apps/2026.3/plugins` directory;
-2. `MCreator20263/plugins` for the local MCreator installation.
+1. the workspace `apps/2026.3/plugins` directory, relative to the MCreator
+   workspace root;
+2. the local MCreator installation's `plugins` directory.
 
-These paths are intentionally outside the build script so the project remains
-portable and contains no machine-specific paths.
+These locations are intentionally outside the build script so the project
+remains portable and contains no machine-specific paths.
 
 ## Installation for testing
 
 1. Build the plugin ZIP.
 2. Close MCreator.
-3. Copy the ZIP to `apps/2026.3/plugins`.
-4. Copy the ZIP to `MCreator20263/plugins`.
+3. Copy the ZIP to the workspace `apps/2026.3/plugins` directory.
+4. Copy the ZIP to the local MCreator installation's `plugins` directory.
 5. Start MCreator with Java plugins enabled.
 6. Create a NeoForge workspace with Minecraft 1.21.10.
 7. Run workspace setup, create a block, an item, and a procedure, then generate
    and build the workspace.
+
+## Network-restricted workspace builds
+
+Generated NeoForge workspaces use the standard public Maven repositories by
+default. When the public NeoForge host is unreachable, select a regional mirror
+profile before running workspace setup or Gradle:
+
+```text
+gradlew.bat build -PmcreatorMavenMirror=china
+gradlew.bat build -PmcreatorMavenMirror=russia
+```
+
+The setting can also be added to the generated workspace's `gradle.properties`
+or supplied through the `MCREATOR_MAVEN_MIRROR` environment variable. Supported values
+are `public`, `china`, `russia`, and `mirrors`; `auto` currently enables both
+regional mirror groups. The default remains `public`.
+
+Regional profiles place mirrors and the NeoForged CDN before the public
+NeoForged repository. China mode uses Aliyun, Tencent Cloud, Huawei Cloud, the
+BMCLAPI Minecraft library mirror, and the NeoForged CDN. Russia mode uses
+GitVerse and the Google Maven Central mirror plus the NeoForged CDN. Repository
+ordering is defined in the generated workspace `settings.gradle` so
+ModDevGradle cannot move its own official repository ahead of the mirrors.
 
 The plugin does not require a Java plugin entry point. MCreator's generator
 discovery loads the three `generator.yaml` files from the archive root.

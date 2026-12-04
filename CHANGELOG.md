@@ -1,6 +1,19 @@
 # Changelog
 
-Version format: `{mcreator_version}-MAJOR.MINOR.PATCH.REVISION[-TYPE]`. The patch number is incremented once per dialogue round and the revision is incremented for every changed source file.
+Version format: `{mcreator_version}-MAJOR.MINOR.PATCH.REVISION[-TYPE]`. The patch number is incremented once per dialogue round and the revision is incremented for source changes.
+
+## 2026.3-1.0.4.28-beta
+
+### Changes
+- NeoForge workspace builds support optional China, Russia, and combined Maven mirror profiles through `mcreatorMavenMirror`; the default profile remains the standard public repositories.
+- Regional profiles place the NeoForged CDN and local mirrors before the official NeoForged repository.
+- Dependency repositories for generated NeoForge workspaces are declared at settings level so ModDevGradle cannot reorder the official repository ahead of the mirrors.
+- China mode uses Aliyun, Tencent Cloud, Huawei Cloud, BMCLAPI, and the NeoForged CDN; Russia mode uses GitVerse, the Google Maven Central mirror, and the NeoForged CDN.
+- The workspace `gradle.properties` documents the optional mirror profile, and the README explains property and environment-variable selection.
+
+### Known Limitations
+- Mirrors are third-party services and may themselves be unavailable. The public profile remains the default.
+- The mirror profiles are shared by the generated NeoForge workspace only; data pack and resource pack generators are unchanged.
 
 ## 2026.3-1.0.3.27-beta
 

@@ -1,11 +1,128 @@
 pluginManagement {
+    def mirrorMode = (settings.providers.gradleProperty('mcreatorMavenMirror').orNull
+            ?: System.getenv('MCREATOR_MAVEN_MIRROR')
+            ?: 'public').toString().toLowerCase(java.util.Locale.ROOT)
+    def preferChina = mirrorMode in ['china', 'mirrors', 'auto']
+    def preferRussia = mirrorMode in ['russia', 'mirrors', 'auto']
+
     repositories {
-        mavenLocal()
+        if (preferChina) {
+            maven { name = 'AliyunGradlePlugin'; url = 'https://maven.aliyun.com/repository/gradle-plugin' }
+            maven { name = 'AliyunPublic'; url = 'https://maven.aliyun.com/repository/public' }
+            maven { name = 'TencentPublic'; url = 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+            maven { name = 'HuaweiPublic'; url = 'https://repo.huaweicloud.com/repository/maven/' }
+        }
+        if (preferRussia) {
+            maven { name = 'GitVerseCentral'; url = 'https://mvn-mirror.gitverse.ru' }
+            maven { name = 'GoogleCentral'; url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+        }
+        if (preferChina || preferRussia) {
+            maven { name = 'NeoForgedCDN'; url = 'https://neoforged.forgecdn.net/releases' }
+        }
         gradlePluginPortal()
-        maven { url = 'https://maven.neoforged.net/releases' }
+        mavenCentral()
+        maven { name = 'NeoForged'; url = 'https://maven.neoforged.net/releases' }
+        if (!preferChina && !preferRussia) {
+            maven { name = 'NeoForgedCDN'; url = 'https://neoforged.forgecdn.net/releases' }
+        }
     }
 }
 
 plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+def mirrorMode = (settings.providers.gradleProperty('mcreatorMavenMirror').orNull
+        ?: System.getenv('MCREATOR_MAVEN_MIRROR')
+        ?: 'public').toString().toLowerCase(java.util.Locale.ROOT)
+def preferChina = mirrorMode in ['china', 'mirrors', 'auto']
+def preferRussia = mirrorMode in ['russia', 'mirrors', 'auto']
+def useMirrors = preferChina || preferRussia
+
+def publicDependencyRepos = [
+        [name: 'MavenCentral', url: 'https://repo.maven.apache.org/maven2'],
+        [name: 'NeoForged', url: 'https://maven.neoforged.net/releases']
+]
+def chinaMirrors = [
+        [name: 'AliyunPublic', url: 'https://maven.aliyun.com/repository/public'],
+        [name: 'TencentPublic', url: 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/'],
+        [name: 'HuaweiPublic', url: 'https://repo.huaweicloud.com/repository/maven/']
+]
+def russiaMirrors = [
+        [name: 'GitVerseCentral', url: 'https://mvn-mirror.gitverse.ru'],
+        [name: 'GoogleCentral', url: 'https://maven-central.storage-download.googleapis.com/maven2/']
+]
+def neoForgedCdn = [name: 'NeoForgedCDN', url: 'https://neoforged.forgecdn.net/releases']
+def mojangMeta = [
+        name: 'MojangMeta',
+        url: useMirrors ? 'https://neoforged.forgecdn.net/mojang-meta' : 'https://maven.neoforged.net/mojang-meta',
+        metadata: 'gradle',
+        module: 'net.neoforged:minecraft-dependencies'
+]
+def mojangLibraries = [
+        name: 'MojangMinecraftLibraries',
+        url: 'https://libraries.minecraft.net/',
+        metadata: 'pom'
+]
+def bmclapi = [
+        name: 'BMCLAPI',
+        url: 'https://bmclapi2.bangbang93.com/maven',
+        metadata: 'pom'
+]
+
+// ModDevGradle adds its own project repositories and sorts the official
+// NeoForged repository first. Settings-level repositories are preferred so the
+// regional ordering below cannot be overridden by the plugin.
+def orderedDependencyRepos = []
+if (preferChina) {
+    orderedDependencyRepos.addAll(chinaMirrors)
+}
+if (preferRussia) {
+    orderedDependencyRepos.addAll(russiaMirrors)
+}
+if (useMirrors) {
+    orderedDependencyRepos.add(neoForgedCdn)
+    orderedDependencyRepos.add(mojangMeta)
+}
+if (preferChina) {
+    orderedDependencyRepos.add(bmclapi)
+}
+orderedDependencyRepos.addAll(publicDependencyRepos)
+if (!useMirrors) {
+    orderedDependencyRepos.add(neoForgedCdn)
+    orderedDependencyRepos.add(mojangMeta)
+}
+orderedDependencyRepos.addAll(chinaMirrors)
+orderedDependencyRepos.addAll(russiaMirrors)
+orderedDependencyRepos.add(mojangLibraries)
+
+def seenDependencyRepos = new HashSet<String>()
+orderedDependencyRepos = orderedDependencyRepos.findAll { seenDependencyRepos.add(it.name) }
+
+dependencyResolutionManagement {
+    repositoriesMode.set(org.gradle.api.initialization.resolve.RepositoriesMode.PREFER_SETTINGS)
+    repositories {
+        def handler = delegate
+        orderedDependencyRepos.each { repo ->
+            handler.maven {
+                name = repo.name
+                url = repo.url
+                if (repo.metadata == 'gradle') {
+                    metadataSources {
+                        gradleMetadata()
+                    }
+                } else if (repo.metadata == 'pom') {
+                    metadataSources {
+                        mavenPom()
+                    }
+                }
+                if (repo.module) {
+                    def parts = repo.module.split(':', 2)
+                    content {
+                        includeModule(parts[0], parts[1])
+                    }
+                }
+            }
+        }
+    }
 }

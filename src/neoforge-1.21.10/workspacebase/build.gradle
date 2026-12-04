@@ -6,6 +6,10 @@ plugins {
 version = '1.0'
 base.archivesName = "modid"
 
+// Dependency repositories are configured in settings.gradle so that
+// ModDevGradle cannot reorder the official NeoForged repository ahead of the
+// regional mirrors. See -PmcreatorMavenMirror=china|russia|mirrors.
+
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 neoForge {
