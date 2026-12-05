@@ -217,22 +217,23 @@ public class ${name}BlockEntity extends RandomizableContainerBlockEntity impleme
 	</#if>
 
 	<#if data.isFluidTank>
-	private final FluidTank fluidTank = new FluidTank(${data.fluidCapacity}
-		<#if data.fluidRestrictions?has_content>, fs -> {
-		<#list data.fluidRestrictions as fluidRestriction>
-			if (fs.getFluid() == ${fluidRestriction}) return true;
-		</#list>
-		return false;
-		}</#if>
-	) {
-		@Override protected void onContentsChanged() {
-			super.onContentsChanged();
+	private final net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler fluidTank = new net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler(1, ${data.fluidCapacity}) {
+		<#if data.fluidRestrictions?has_content>
+		@Override public boolean isValid(int index, net.neoforged.neoforge.transfer.fluid.FluidResource resource) {
+			FluidStack stack = resource.toStack(1);
+			<#list data.fluidRestrictions as fluidRestriction>
+			if (stack.getFluid() == ${fluidRestriction}) return true;
+			</#list>
+			return false;
+		}
+		</#if>
+		@Override protected void onContentsChanged(int index, FluidStack previousContents) {
 			setChanged();
 			level.sendBlockUpdated(worldPosition, level.getBlockState(worldPosition), level.getBlockState(worldPosition), 2);
 		}
 	};
 
-	public FluidTank getFluidTank() {
+	public net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler getFluidTank() {
 		return fluidTank;
 	}
 	</#if>

@@ -32,7 +32,8 @@
 package ${package}.item.inventory;
 
 <@javacompress>
-@EventBusSubscriber public class ${name}InventoryCapability extends ComponentItemHandler {
+@EventBusSubscriber public class ${name}InventoryCapability extends net.neoforged.neoforge.items.ComponentItemHandler
+		implements net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> {
 
 	@SubscribeEvent public static void onItemDropped(ItemTossEvent event) {
 		if (event.getEntity().getItem().getItem() == ${JavaModName}Items.${REGISTRYNAME}.get()) {
@@ -42,7 +43,7 @@ package ${package}.item.inventory;
 		}
 	}
 
-	public ${name}InventoryCapability(MutableDataComponentHolder parent) {
+	public ${name}InventoryCapability(net.neoforged.neoforge.common.MutableDataComponentHolder parent) {
 		super(parent, DataComponents.CONTAINER, ${data.inventorySize});
 	}
 
@@ -58,6 +59,43 @@ package ${package}.item.inventory;
 
 	@Override public ItemStack getStackInSlot(int slot) {
 		return super.getStackInSlot(slot).copy();
+	}
+
+	@Override public int size() {
+		return getSlots();
+	}
+
+	@Override public net.neoforged.neoforge.transfer.item.ItemResource getResource(int slot) {
+		return net.neoforged.neoforge.transfer.item.ItemResource.of(getStackInSlot(slot));
+	}
+
+	@Override public long getAmountAsLong(int slot) {
+		return getStackInSlot(slot).getCount();
+	}
+
+	@Override public long getCapacityAsLong(int slot, net.neoforged.neoforge.transfer.item.ItemResource resource) {
+		return getSlotLimit(slot);
+	}
+
+	@Override public boolean isValid(int slot, net.neoforged.neoforge.transfer.item.ItemResource resource) {
+		return isItemValid(slot, resource.toStack(1));
+	}
+
+	@Override public int insert(int slot, net.neoforged.neoforge.transfer.item.ItemResource resource, int amount,
+			net.neoforged.neoforge.transfer.transaction.TransactionContext transaction) {
+		ItemStack remaining = insertItem(slot, resource.toStack(amount), true);
+		int inserted = amount - remaining.getCount();
+		if (inserted > 0)
+			insertItem(slot, resource.toStack(inserted), false);
+		return inserted;
+	}
+
+	@Override public int extract(int slot, net.neoforged.neoforge.transfer.item.ItemResource resource, int amount,
+			net.neoforged.neoforge.transfer.transaction.TransactionContext transaction) {
+		int extracted = extractItem(slot, amount, true).getCount();
+		if (extracted > 0)
+			extractItem(slot, extracted, false);
+		return extracted;
 	}
 
 }

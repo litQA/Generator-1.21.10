@@ -1,6 +1,13 @@
 <#include "mcitems.ftl">
-if (${mappedMCItemToItemStackCode(input$item, 1)}.getCapability(Capabilities.ItemHandler.ITEM, null) instanceof IItemHandlerModifiable _modHandlerItemSetSlot) {
-	ItemStack _setstack = ${mappedMCItemToItemStackCode(input$slotitem, 1)}.copy();
-	_setstack.setCount(${opt.toInt(input$amount)});
-	_modHandlerItemSetSlot.setStackInSlot(${opt.toInt(input$slotid)}, _setstack);
+ItemStack _holderStack = ${mappedMCItemToItemStackCode(input$item, 1)};
+if (!_holderStack.isEmpty()) {
+	var _resourceHandler = net.neoforged.neoforge.transfer.access.ItemAccess.forStack(_holderStack).getCapability(Capabilities.Item.ITEM);
+	if (_resourceHandler != null) {
+		IItemHandler _modHandlerItemSetSlot = IItemHandler.of(_resourceHandler);
+		ItemStack _setstack = ${mappedMCItemToItemStackCode(input$slotitem, 1)}.copy();
+		_setstack.setCount(${opt.toInt(input$amount)});
+		int _slotid = ${opt.toInt(input$slotid)};
+		_modHandlerItemSetSlot.extractItem(_slotid, _modHandlerItemSetSlot.getStackInSlot(_slotid).getCount(), false);
+		_modHandlerItemSetSlot.insertItem(_slotid, _setstack, false);
+	}
 }

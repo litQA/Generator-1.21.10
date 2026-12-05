@@ -213,18 +213,18 @@ public class ${name}Screen extends AbstractContainerScreen<${name}Menu> implemen
 		</#list>
 	}
 
-	@Override public boolean keyPressed(int key, int b, int c) {
-		if (key == 256) {
+	@Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+		if (event.key() == 256) {
 			this.minecraft.player.closeContainer();
 			return true;
 		}
 
 		<#list textFields as component>
 			if(${component.getName()}.isFocused())
-				return ${component.getName()}.keyPressed(key, b, c);
+				return ${component.getName()}.keyPressed(event);
 		</#list>
 
-		return super.keyPressed(key, b, c);
+		return super.keyPressed(event);
 	}
 
 	<#if sliders?has_content> <#-- AbstractContainerScreen overrides it for slots only, causing a bug with Sliders, so we override it again -->

@@ -720,7 +720,7 @@ public class ${getClassName()}Block extends ${getBlockClass(data.blockBase)}
 
 	<#if data.sensitiveToVibration && data.hasInventory>
 	@Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockstate, BlockEntityType<T> blockEntityType) {
-		if (!level.isClientSide && blockEntityType == ${JavaModName}BlockEntities.${REGISTRYNAME}.get()) {
+		if (!level.isClientSide() && blockEntityType == ${JavaModName}BlockEntities.${REGISTRYNAME}.get()) {
 			return (_level, pos, state, blockEntity) -> {
 				if (blockEntity instanceof ${name}BlockEntity be)
 					VibrationSystem.Ticker.tick(_level, be.getVibrationData(), be.getVibrationUser());

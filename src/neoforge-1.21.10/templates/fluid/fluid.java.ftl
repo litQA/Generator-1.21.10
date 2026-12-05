@@ -53,7 +53,11 @@ public abstract class ${name}Fluid extends BaseFlowingFluid {
 
 	<#if data.spawnParticles>
 	@Override public ParticleOptions getDripParticle() {
+		<#if data.dripParticle?contains("DRAGON_BREATH")>
+		return net.minecraft.core.particles.PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 1.0F);
+		<#else>
 		return ${data.dripParticle};
+		</#if>
 	}
 	</#if>
 

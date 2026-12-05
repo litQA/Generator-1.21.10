@@ -1,5 +1,6 @@
 private static ItemStack getItemStackFromItemStackSlot(int slotID, ItemStack itemStack) {
-	IItemHandler itemHandler = itemStack.getCapability(Capabilities.ItemHandler.ITEM, null);
+	var _resourceHandler = net.neoforged.neoforge.transfer.access.ItemAccess.forStack(itemStack).getCapability(Capabilities.Item.ITEM);
+	IItemHandler itemHandler = _resourceHandler != null ? IItemHandler.of(_resourceHandler) : null;
 	if (itemHandler != null)
 		return itemHandler.getStackInSlot(slotID).copy();
 	return ItemStack.EMPTY;

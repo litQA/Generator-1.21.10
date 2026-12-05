@@ -2,6 +2,29 @@
 
 Version format: `{mcreator_version}-MAJOR.MINOR.PATCH.REVISION[-TYPE]`. The patch number is incremented once per dialogue round and the revision is incremented for source changes.
 
+## 2026.3-1.0.7.32-beta
+
+### Changes
+- Generated NeoForge code now uses the 1.21.10 resource-handler capability API for item inventories, entity inventories, fluid tanks, and buckets.
+- GUI screens consume the new key event type, and block entity-inside callbacks use the current signature and inside-block effect applier.
+- Inventory menus clear custom slots through either the legacy modifiable view or the new resource-handler transaction API.
+- The dragon breath fluid particle is emitted as a power particle option compatible with the current particle registry type.
+
+### Fixes
+Fixed 8 bug(s).
+- Blocks with entity-inside procedures did not compile because the callback gained an inside-block effect applier and a boolean argument.
+- GUI screens did not compile because the key-pressed callback now receives a key event object.
+- Item inventories did not compile because item capabilities moved from the removed item-handler namespace to resource handlers.
+- Entity inventories did not compile because entity item capabilities moved to resource handlers.
+- Fluid buckets did not compile because the item fluid capability moved to a resource handler and requires an item access context.
+- Fluid tanks did not compile because block fluid capabilities and stored tank implementations moved to resource handlers.
+- Menus failed to compile when checking the client side because the level side field is no longer public.
+- Dragon breath fluid particles did not compile because the particle registry now returns a typed particle option factory.
+
+### Known Limitations
+- The converted advanced workspace still reports deprecation warnings for legacy item and fluid compatibility bridges. These bridges remain available in NeoForge 21.10.64 and do not block compilation.
+- Fresh Minecraft artifact creation still requires a real-device run because the local NeoForm source recompilation fails on a Minecraft `package-info` source before generated mod compilation.
+
 ## 2026.3-1.0.6.31-beta
 
 ### Changes

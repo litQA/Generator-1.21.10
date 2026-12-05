@@ -122,7 +122,7 @@ public class ${name}PortalBlock extends NetherPortalBlock {
 	}
 
 	<#if hasProcedure(data.portalUseCondition)>
-	@Override protected void entityInside(BlockState state, Level world, BlockPos pos, Entity entity, InsideBlockEffectApplier insideBlockEffectApplier) {
+	@Override protected void entityInside(BlockState state, Level world, BlockPos pos, Entity entity, InsideBlockEffectApplier insideBlockEffectApplier, boolean isInside) {
 		if (<@procedureCode data.portalUseCondition, {
 			"x": "pos.getX()",
 			"y": "pos.getY()",
@@ -130,7 +130,7 @@ public class ${name}PortalBlock extends NetherPortalBlock {
 			"entity": "entity",
 			"world": "world"
 		}, false/>)
-			super.entityInside(state, world, pos, entity, insideBlockEffectApplier);
+			super.entityInside(state, world, pos, entity, insideBlockEffectApplier, isInside);
 	}
 	</#if>
 

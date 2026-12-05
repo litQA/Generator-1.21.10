@@ -80,14 +80,19 @@ delivery's migration report are outside the blocking acceptance scope.
 ## Current local status
 
 - Plugin Gradle build with JDK 25 and Gradle 9.9.2: passed.
-- ZIP structure, archive-content, and metadata validation: passed.
-- Headless MCreator 2026.3 stable generator configuration load: passed. The
+- Final archive: `generator-1.21.10.zip`, 1,201 entries, 796,528 bytes,
+  SHA-256 `6B360D1780C98C72087E161D7CFBAEF5EC6F09E719B856032779DB7672445AF9`;
+  ZIP structure, archive-content, and metadata validation passed.
+- Headless MCreator 2026.3 stable generator configuration load: passed with
+  `loaded_plugins=5`, `failed_plugins=0`, `target_plugin_loaded=true`. The
   target plugin loaded, and the NeoForge, data pack, and resource pack
   generator configurations initialized with the expected roots and status.
 - Feature base-type resolution: passed. The stable headless check resolved the
   `feature` base type for a Feature with generation conditions.
-- Manual plugin copies: the final archive is copied to the two locations in
-  Test setup after the last build. The copies are not performed by Gradle.
+- Manual plugin copies: the local `MCreator20263/plugins` copy was completed
+  and its SHA-256 matched. Copying to `apps/2026.3/plugins` was blocked by the
+  session's file-access policy; perform that copy on the target device before
+  the real-device test. The build never performs either copy.
 - Automatic repository selection: passed against the converted `test-melon`
   workspace. The official host was unreachable, `auto` selected China, and
   NeoForge and Mojang artifacts came from the CDN, BMCLAPI, and Aliyun without
@@ -104,5 +109,11 @@ delivery's migration report are outside the blocking acceptance scope.
   fresh artifact creation because the local NeoForm source recompilation fails
   at a Minecraft `package-info.java` source before mod compilation.
 - NeoForge 1.21.10 API migration: passed for generated particles, projectile
-  renderers, block callbacks, item capabilities, key mappings, durability
-  procedures, and client-player helpers in the converted workspace.
+  renderers, GUI screens, block callbacks, item and entity inventories, fluid
+  tanks and buckets, key mappings, durability procedures, and client-player
+  helpers in the converted workspaces.
+- Advanced workspace compile: `test-cp-lite` reached zero Java errors and 53
+  deprecation warnings after the capability migration. A separate compile probe
+  passed for the new item, entity, and fluid resource-handler adapters.
+- Warning cleanup: optional and not completed. Remaining warnings are for
+  NeoForge compatibility bridges that are still present in 21.10.64.

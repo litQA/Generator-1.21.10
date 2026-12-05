@@ -59,6 +59,7 @@ public class ${name}Menu extends AbstractContainerMenu implements ${JavaModName}
 	private ContainerLevelAccess access = ContainerLevelAccess.NULL;
 
 	private IItemHandler internal;
+	private net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> resourceHandler;
 
 	private final Map<Integer, Slot> customSlots = new HashMap<>();
 
@@ -90,18 +91,20 @@ public class ${name}Menu extends AbstractContainerMenu implements ${JavaModName}
 					byte hand = extraData.readByte();
 					ItemStack itemstack = hand == 0 ? this.entity.getMainHandItem() : this.entity.getOffhandItem();
 					this.boundItemMatcher = () -> itemstack == (hand == 0 ? this.entity.getMainHandItem() : this.entity.getOffhandItem());
-					IItemHandler cap = itemstack.getCapability(Capabilities.ItemHandler.ITEM);
+					var cap = net.neoforged.neoforge.transfer.access.ItemAccess.forStack(itemstack).getCapability(Capabilities.Item.ITEM);
 					if (cap != null) {
-						this.internal = cap;
+						this.resourceHandler = cap;
+						this.internal = IItemHandler.of(cap);
 						this.bound = true;
 					}
 				} else if (extraData.readableBytes() > 1) { // bound to entity
 					extraData.readByte(); // drop padding
 					boundEntity = world.getEntity(extraData.readVarInt());
 					if(boundEntity != null) {
-						IItemHandler cap = boundEntity.getCapability(Capabilities.ItemHandler.ENTITY);
+						var cap = boundEntity.getCapability(Capabilities.Item.ENTITY);
 						if (cap != null) {
-							this.internal = cap;
+							this.resourceHandler = cap;
+							this.internal = IItemHandler.of(cap);
 							this.bound = true;
 						}
 					}
@@ -243,6 +246,17 @@ public class ${name}Menu extends AbstractContainerMenu implements ${JavaModName}
 			.replace("slot.setChanged();", "slot.set(itemstack);")
 			.replace("!itemstack.isEmpty()", "slot.mayPlace(itemstack) && !itemstack.isEmpty()")}
 
+		private void clearSlot(int slot) {
+			if (internal instanceof IItemHandlerModifiable modifiable) {
+				modifiable.setStackInSlot(slot, ItemStack.EMPTY);
+			} else if (resourceHandler != null) {
+				try (var transaction = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+					resourceHandler.extract(slot, resourceHandler.getResource(slot), resourceHandler.getAmountAsInt(slot), transaction);
+					transaction.commit();
+				}
+			}
+		}
+
 		@Override public void removed(Player playerIn) {
 			super.removed(playerIn);
 
@@ -259,8 +273,7 @@ public class ${name}Menu extends AbstractContainerMenu implements ${JavaModName}
 							</#if>
 						</#list>
 						playerIn.drop(internal.getStackInSlot(j), false);
-						if (internal instanceof IItemHandlerModifiable ihm)
-							ihm.setStackInSlot(j, ItemStack.EMPTY);
+						clearSlot(j);
 					}
 				} else {
 					for(int i = 0; i < internal.getSlots(); ++i) {
@@ -270,8 +283,7 @@ public class ${name}Menu extends AbstractContainerMenu implements ${JavaModName}
 							</#if>
 						</#list>
 						playerIn.getInventory().placeItemBackInInventory(internal.getStackInSlot(i));
-						if (internal instanceof IItemHandlerModifiable ihm)
-							ihm.setStackInSlot(i, ItemStack.EMPTY);
+						clearSlot(i);
 					}
 				}
 			}

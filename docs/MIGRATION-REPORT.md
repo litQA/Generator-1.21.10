@@ -208,7 +208,7 @@ applicable interval and are intentionally not mapped.
 | Source layout | Moved generator trees under `src/`; the ZIP task maps them back to the archive root. |
 | Archive naming | The v1.6 rule is used: `generator-1.21.10.zip`, without a version number. |
 | Documentation layout | `LICENSE` and `CHANGELOG.md` remain at the source root; all other delivery documents are under `docs/`. |
-| Installation | The build only creates the archive. Copying it to `apps/2026.3/plugins` and `MCreator20263/plugins` is a manual, machine-specific step. |
+| Installation | The build only creates the archive. Copying it to `apps/2026.3/plugins` and `MCreator20263/plugins` is a manual, machine-specific step. The local `MCreator20263/plugins` copy was verified; the session file policy blocked the workspace copy. |
 | Archive contents | The installable ZIP contains only `plugin.json`, `LICENSE`, `apis/`, and the three generator directories. Development documents and the changelog are excluded. |
 
 ## Validation evidence
@@ -219,20 +219,21 @@ applicable interval and are intentionally not mapped.
 | Metadata/schema validation task | Passed. |
 | Base-type definition validation | Passed; every mapped `base_types` entry declares a `type`, including `type: feature`. |
 | ZIP structure | Plugin-only archive with `plugin.json`, `LICENSE`, `apis/`, and the three generator directories; no `docs/`, `CHANGELOG.md`, or `src/` entries. |
-| Plugin archive size | 1,201 entries in the verified archive build. |
+| Plugin archive size | 1,201 entries, 796,528 bytes, SHA-256 `6B360D1780C98C72087E161D7CFBAEF5EC6F09E719B856032779DB7672445AF9`. |
 | Data/resource pack format checks | Passed for 88.0 and 69.0. |
 | Old `datapack-1.21.8` references | None in `src/`. |
 | Obsolete bracket type lookups | None in `src/`. |
 | Feature base type | Passed in a stable headless check; a Feature with generation conditions resolves `[feature]` and `feature_base_type_present=true`. |
-| MCreator stable headless generator configuration load | Passed against the stable build. The target plugin loaded, and all three generator configurations initialized with the expected roots and `experimental` status. |
+| MCreator stable headless generator configuration load | Passed against the stable build with `loaded_plugins=5`, `failed_plugins=0`, and `target_plugin_loaded=true`. The NeoForge, data pack, and resource pack configurations initialized with the expected roots and `experimental` status. |
 | Supported-version metadata | Covers the data-table EAP build and the stable build 48716 required by MCreator's exact-version compatibility check. |
 | Automatic repository selection | Passed. With no mirror property, the official probe failed, `auto` selected China, and NeoForge/Mojang artifacts were fetched from the NeoForged CDN, BMCLAPI, and Aliyun without an original-host dependency request. |
 | Converted workspace network path | Passed. `test-melon` reached `createMinecraftArtifacts` after the refreshed settings, with no requests to the original NeoForge host. |
 | Workspace build-file refresh | Implemented through the NeoForge generator `subversion`; stable MCreator compares the full generator version in `setupInfo` and reruns workspace setup when it changes. |
 | MCreator GUI plugin load | Not completed; the headless Windows session could not create the MCreator window. |
 | Minimal block/item/procedure workspace build | Pending the real-device test. |
-| NeoForge 1.21.10 API compilation of generated samples | Passed for the converted `test-melon` workspace: forced `compileJava` rerun produced zero Java errors and eight deprecation warnings. Cached Minecraft artifacts were reused. |
-| Generated API migration coverage | Compiled particles, projectile renderers, block inventory capabilities, block callbacks, key mappings, durability procedures, and client-player helpers. |
+| NeoForge 1.21.10 API compilation of generated samples | Passed for `test-melon` (zero Java errors, eight deprecation warnings) and `test-cp-lite` (zero Java errors, 53 deprecation warnings). The latter was compiled with the extracted javac classpath because the sandbox prevented Gradle from deleting its own output directory. Cached Minecraft artifacts were reused. |
+| Generated API migration coverage | Compiled particles, projectile renderers, GUI screens, entity-inside callbacks, item and entity inventories, fluid tanks and buckets, key mappings, durability procedures, and client-player helpers. |
+| Capability adapter compile probe | Passed. The probe compiled the resource-handler implementations used by item inventories, entity inventories, and fluid tanks, plus the legacy `IItemHandler` and `IFluidHandler` bridges. |
 
 ## Known Limitations
 
@@ -244,13 +245,17 @@ applicable interval and are intentionally not mapped.
   above are deliberate scope exclusions, not silent omissions. No blocking
   new-feature item was identified.
 - **Advanced elements were not independently compiled.** The converted
-  workspace covers the block, item, particle, projectile, block-entity, key
-  binding, and procedure paths that it uses. Biome mixins, dimensions,
-  structures, GUIs, and other advanced templates still need real-workspace
-  compilation.
+  workspaces cover the block, item, GUI, particle, projectile, block-entity,
+  fluid, capability, key-binding, and procedure paths that they use. Biome
+  mixins, dimensions, structures, and other advanced templates still need
+  real-workspace compilation.
+- **Legacy compatibility bridges emit deprecation warnings.** Item and fluid
+  handlers use the supported `IItemHandler` and `IFluidHandler` bridges where a
+  full resource-handler migration would change generated procedure semantics.
+  The advanced workspace compiled with 53 such warnings and no Java errors.
 - **The 1.21.10 API surface was not exhaustively verified.** The port uses the
   supplied MDK, NeoForge 21.10.64 sources, client artifact, and the converted
-  workspace compile. Generated code outside that workspace should still be
+  workspace compiles. Generated code outside those workspaces should still be
   compiled before release.
 - **NeoForm source recompilation fails in the local environment.** The converted
   `test-melon` workspace reached `createMinecraftArtifacts` without network

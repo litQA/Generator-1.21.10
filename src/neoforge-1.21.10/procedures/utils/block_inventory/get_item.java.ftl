@@ -1,6 +1,7 @@
 private static ItemStack itemFromBlockInventory(LevelAccessor world, BlockPos pos, int slot) {
 	if (world instanceof ILevelExtension ext) {
-		IItemHandler itemHandler = ext.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+		var _resourceHandler = ext.getCapability(Capabilities.Item.BLOCK, pos, null);
+		IItemHandler itemHandler = _resourceHandler != null ? IItemHandler.of(_resourceHandler) : null;
 		if (itemHandler != null)
 			return itemHandler.getStackInSlot(slot);
 	}

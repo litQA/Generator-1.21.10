@@ -89,7 +89,7 @@ public class ${JavaModName}Entities {
 	<#-- #4780: entities have equipment inventory capability registered before custom ones without priority set -->
 	@SubscribeEvent(priority = EventPriority.HIGHEST) public static void registerCapabilities(RegisterCapabilitiesEvent event) {
 		<#list entitiesWithInventory as entity>
-			event.registerEntity(Capabilities.ItemHandler.ENTITY, ${entity.getModElement().getRegistryNameUpper()}.get(), (living, context) -> living.getCombinedInventory());
+			event.registerEntity(Capabilities.Item.ENTITY, ${entity.getModElement().getRegistryNameUpper()}.get(), (living, context) -> new CombinedInventoryResourceHandler(living.getCombinedInventory()));
 		</#list>
 	}
 	</@javacompress>
@@ -110,6 +110,54 @@ public class ${JavaModName}Entities {
 				event.put(${entity.getModElement().getRegistryNameUpper()}.get(), ${entity.getModElement().getName()}Entity.createAttributes().build());
 			</#if>
 		</#list>
+	}
+	</#if>
+
+	<#if entitiesWithInventory?size != 0>
+	private static class CombinedInventoryResourceHandler
+			implements net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> {
+		private final net.neoforged.neoforge.items.IItemHandler delegate;
+
+		private CombinedInventoryResourceHandler(net.neoforged.neoforge.items.IItemHandler delegate) {
+			this.delegate = delegate;
+		}
+
+		@Override public int size() {
+			return delegate.getSlots();
+		}
+
+		@Override public net.neoforged.neoforge.transfer.item.ItemResource getResource(int slot) {
+			return net.neoforged.neoforge.transfer.item.ItemResource.of(delegate.getStackInSlot(slot));
+		}
+
+		@Override public long getAmountAsLong(int slot) {
+			return delegate.getStackInSlot(slot).getCount();
+		}
+
+		@Override public long getCapacityAsLong(int slot, net.neoforged.neoforge.transfer.item.ItemResource resource) {
+			return delegate.getSlotLimit(slot);
+		}
+
+		@Override public boolean isValid(int slot, net.neoforged.neoforge.transfer.item.ItemResource resource) {
+			return delegate.isItemValid(slot, resource.toStack(1));
+		}
+
+		@Override public int insert(int slot, net.neoforged.neoforge.transfer.item.ItemResource resource, int amount,
+				net.neoforged.neoforge.transfer.transaction.TransactionContext transaction) {
+			ItemStack remaining = delegate.insertItem(slot, resource.toStack(amount), true);
+			int inserted = amount - remaining.getCount();
+			if (inserted > 0)
+				delegate.insertItem(slot, resource.toStack(inserted), false);
+			return inserted;
+		}
+
+		@Override public int extract(int slot, net.neoforged.neoforge.transfer.item.ItemResource resource, int amount,
+				net.neoforged.neoforge.transfer.transaction.TransactionContext transaction) {
+			int extracted = delegate.extractItem(slot, amount, true).getCount();
+			if (extracted > 0)
+				delegate.extractItem(slot, extracted, false);
+			return extracted;
+		}
 	}
 	</#if>
 
