@@ -2,6 +2,27 @@
 
 Version format: `{mcreator_version}-MAJOR.MINOR.PATCH.REVISION[-TYPE]`. The patch number is incremented once per dialogue round and the revision is incremented for source changes.
 
+## 2026.3-1.0.6.31-beta
+
+### Changes
+- Generated NeoForge code now follows the 1.21.10 particle, projectile renderer, block callback, item capability, key mapping, and durability APIs.
+- Block and plant templates use the renamed collision property, blocks receive the analog-output direction argument, and the generated client-player helper no longer depends on the removed loader distribution accessor.
+
+### Fixes
+Fixed 9 bug(s).
+- Particle elements failed to compile because the 1.21.8 particle base class, provider signature, layer API, and rotated rendering entry point no longer exist in 1.21.10.
+- Projectile renderers failed to compile because the old entity renderer entry point was replaced by render-state submission.
+- Blocks and plants failed to compile because the collision property setter was renamed.
+- Blocks with destruction procedures failed because the block-destruction callback gained a tool stack parameter.
+- Blocks with inventories failed to compile because the item capability type and sided wrapper moved to the resource-handler API.
+- Key bindings failed to compile because key mappings now require a category object instead of a translation-key string.
+- Items with durability procedures failed to compile because the hand-to-slot helper was removed from living entities.
+- Blocks with comparator output failed because the analog-output callback gained a direction parameter.
+- Generated client-player procedures failed on the dedicated side because the loader distribution accessor used by the old helper was removed.
+
+### Known Limitations
+- The converted workspace verified generated mod compilation with cached Minecraft artifacts. Fresh artifact creation still needs a real-device run because the local NeoForm source recompilation fails on a Minecraft `package-info` source before mod compilation.
+
 ## 2026.3-1.0.5.30-beta
 
 ### Changes

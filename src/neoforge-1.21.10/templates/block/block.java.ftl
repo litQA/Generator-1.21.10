@@ -148,7 +148,7 @@ public class ${getClassName()}Block extends ${getBlockClass(data.blockBase)}
 			.requiresCorrectToolForDrops()
 		</#if>
 		<#if data.isNotColidable>
-			.noCollission()
+			.noCollision()
 		</#if>
 		<#if data.slipperiness != 0.6>
 			.friction(${data.slipperiness}f)
@@ -708,7 +708,7 @@ public class ${getClassName()}Block extends ${getBlockClass(data.blockBase)}
 			return true;
 		}
 
-		@Override public int getAnalogOutputSignal(BlockState blockState, Level world, BlockPos pos) {
+		@Override public int getAnalogOutputSignal(BlockState blockState, Level world, BlockPos pos, Direction direction) {
 			BlockEntity tileentity = world.getBlockEntity(pos);
 			if (tileentity instanceof ${name}BlockEntity be)
 				return AbstractContainerMenu.getRedstoneSignalFromContainer(be);

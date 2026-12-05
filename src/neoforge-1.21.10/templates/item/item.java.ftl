@@ -405,7 +405,7 @@ public class ${name}Item extends Item {
 		</#if>
 
 		<#if data.damageCount != 0>
-		itemstack.hurtAndBreak(1, entity, LivingEntity.getSlotForHand(entity.getUsedItemHand()));
+		itemstack.hurtAndBreak(1, entity, entity.getUsedItemHand());
 		</#if>
 
 		if (player.getAbilities().instabuild) {

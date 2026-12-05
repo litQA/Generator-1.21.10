@@ -48,7 +48,7 @@ package ${package}.init;
 			<#else>
 				GLFW.GLFW_KEY_${generator.map(keybind.triggerKey, "keybuttons")},
 			</#if>
-			"key.categories.${keybind.keyBindingCategoryKey}")
+			KeyMapping.Category.${keybind.keyBindingCategoryKey?upper_case})
 				<#if hasProcedure(keybind.onKeyReleased) || hasProcedure(keybind.onKeyPressed)>
 				{
 					private boolean isDownOld = false;

@@ -109,7 +109,7 @@
 <#if hasProcedure(procedure) || hurtStack>
 @Override public void hurtEnemy(ItemStack itemstack, LivingEntity entity, LivingEntity sourceentity) {
 	<#if hurtStack>
-		itemstack.hurtAndBreak(${hurtStackAmount}, entity, LivingEntity.getSlotForHand(entity.getUsedItemHand()));
+		itemstack.hurtAndBreak(${hurtStackAmount}, entity, entity.getUsedItemHand());
 	<#else>
 		super.hurtEnemy(itemstack, entity, sourceentity);
 	</#if>
@@ -237,7 +237,7 @@
 <#if hasProcedure(procedure) || hurtStack>
 @Override public boolean mineBlock(ItemStack itemstack, Level world, BlockState blockstate, BlockPos pos, LivingEntity entity) {
 	<#if hurtStack>
-		itemstack.hurtAndBreak(1, entity, LivingEntity.getSlotForHand(entity.getUsedItemHand()));
+		itemstack.hurtAndBreak(1, entity, entity.getUsedItemHand());
 	<#else>
 		boolean retval = super.mineBlock(itemstack,world,blockstate,pos,entity);
 	</#if>
@@ -385,8 +385,8 @@
 
 <#macro onDestroyedByPlayer procedure="">
 <#if hasProcedure(procedure)>
-@Override public boolean onDestroyedByPlayer(BlockState blockstate, Level world, BlockPos pos, Player entity, boolean willHarvest, FluidState fluid) {
-	boolean retval = super.onDestroyedByPlayer(blockstate, world, pos, entity, willHarvest, fluid);
+@Override public boolean onDestroyedByPlayer(BlockState blockstate, Level world, BlockPos pos, Player entity, net.minecraft.world.item.ItemStack itemstack, boolean willHarvest, FluidState fluid) {
+	boolean retval = super.onDestroyedByPlayer(blockstate, world, pos, entity, itemstack, willHarvest, fluid);
 	<@procedureCode procedure, {
 		"x": "pos.getX()",
 		"y": "pos.getY()",

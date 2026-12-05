@@ -34,7 +34,7 @@
 package ${package}.client.particle;
 
 <@javacompress>
-public class ${name}Particle extends TextureSheetParticle {
+public class ${name}Particle extends SingleQuadParticle {
 
 	public static ${name}ParticleProvider provider(SpriteSet spriteSet) {
 		return new ${name}ParticleProvider(spriteSet);
@@ -47,7 +47,7 @@ public class ${name}Particle extends TextureSheetParticle {
 			this.spriteSet = spriteSet;
 		}
 
-		public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+		public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
 			return new ${name}Particle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, this.spriteSet);
 		}
 	}
@@ -60,7 +60,7 @@ public class ${name}Particle extends TextureSheetParticle {
 	</#if>
 
 	protected ${name}Particle(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, SpriteSet spriteSet) {
-		super(world, x, y, z);
+		super(world, x, y, z, spriteSet.first());
 		this.spriteSet = spriteSet;
 
 		this.setSize(${data.width}f, ${data.height}f);
@@ -90,7 +90,7 @@ public class ${name}Particle extends TextureSheetParticle {
 		<#if data.animate>
 		this.setSpriteFromAge(spriteSet);
 		<#else>
-		this.pickSprite(spriteSet);
+		this.setSprite(spriteSet.get(this.random));
 		</#if>
 	}
 
@@ -100,8 +100,8 @@ public class ${name}Particle extends TextureSheetParticle {
 	}
 	</#if>
 
-	@Override public ParticleRenderType getRenderType() {
-		return ParticleRenderType.PARTICLE_SHEET_${data.renderType};
+	@Override public SingleQuadParticle.Layer getLayer() {
+		return SingleQuadParticle.Layer.${data.renderType};
 	}
 
 	<#if hasProcedure(data.scale)>
@@ -112,7 +112,7 @@ public class ${name}Particle extends TextureSheetParticle {
 	</#if>
 
 	<#if hasProcedure(data.rotationProvider)>
-	@Override public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
+	@Override public void extract(QuadParticleRenderState particleTypeRenderState, Camera camera, float partialTicks) {
 		Vec3 vec = <@procedureCode data.rotationProvider, {
 			"world": "this.level",
 			"x": "this.x",
@@ -126,10 +126,10 @@ public class ${name}Particle extends TextureSheetParticle {
 			"age": "this.age + partialTicks"
 		}/>
 		Quaternionf tilt = new Quaternionf().rotationXYZ((float) vec.x(), (float) vec.y(), (float) vec.z());
-		this.renderRotatedQuad(buffer, camera, tilt, partialTicks);
+		this.extractRotatedQuad(particleTypeRenderState, camera, tilt, partialTicks);
 		<#-- render a flipped face because by default only a single side renders this makes particle visible from all angles -->
 		Quaternionf flippedTilt = new Quaternionf(tilt).mul(new Quaternionf().rotateY((float) Math.PI));
-		this.renderRotatedQuad(buffer, camera, flippedTilt, partialTicks);
+		this.extractRotatedQuad(particleTypeRenderState, camera, flippedTilt, partialTicks);
 	}
 	</#if>
 

@@ -98,8 +98,11 @@ delivery's migration report are outside the blocking acceptance scope.
 - MCreator GUI load: not completed because the available headless Windows
   session could not create the MCreator window. This is the remaining
   real-device check.
-- Generated block/item/procedure workspace build: the converted workspace
-  reached `createMinecraftArtifacts` without network errors. It then failed in
-  NeoForm's JDK source recompilation at `package-info.java`, before mod code
-  compilation. That failure is independent of the repository configuration and
-  remains under real-device validation.
+- Generated block/item/procedure workspace build: the converted `test-melon`
+  workspace passed a forced `compileJava` rerun with zero Java errors and eight
+  deprecation warnings. The run reused cached Minecraft artifacts and skipped
+  fresh artifact creation because the local NeoForm source recompilation fails
+  at a Minecraft `package-info.java` source before mod compilation.
+- NeoForge 1.21.10 API migration: passed for generated particles, projectile
+  renderers, block callbacks, item capabilities, key mappings, durability
+  procedures, and client-player helpers in the converted workspace.

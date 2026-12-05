@@ -231,7 +231,8 @@ applicable interval and are intentionally not mapped.
 | Workspace build-file refresh | Implemented through the NeoForge generator `subversion`; stable MCreator compares the full generator version in `setupInfo` and reruns workspace setup when it changes. |
 | MCreator GUI plugin load | Not completed; the headless Windows session could not create the MCreator window. |
 | Minimal block/item/procedure workspace build | Pending the real-device test. |
-| NeoForge 1.21.10 API compilation of generated samples | Pending a real MCreator workspace build. |
+| NeoForge 1.21.10 API compilation of generated samples | Passed for the converted `test-melon` workspace: forced `compileJava` rerun produced zero Java errors and eight deprecation warnings. Cached Minecraft artifacts were reused. |
+| Generated API migration coverage | Compiled particles, projectile renderers, block inventory capabilities, block callbacks, key mappings, durability procedures, and client-player helpers. |
 
 ## Known Limitations
 
@@ -242,18 +243,21 @@ applicable interval and are intentionally not mapped.
 - **Post-baseline optional features are not implemented.** The OPEN entries
   above are deliberate scope exclusions, not silent omissions. No blocking
   new-feature item was identified.
-- **Advanced elements were not independently compiled.** The minimal
-  block/item/procedure path is the acceptance target. Biome mixins, dimensions,
+- **Advanced elements were not independently compiled.** The converted
+  workspace covers the block, item, particle, projectile, block-entity, key
+  binding, and procedure paths that it uses. Biome mixins, dimensions,
   structures, GUIs, and other advanced templates still need real-workspace
   compilation.
 - **The 1.21.10 API surface was not exhaustively verified.** The port uses the
-  supplied MDK, NeoForge 21.10.64 sources, and client artifact. Generated code
-  should be compiled in a real workspace before release.
+  supplied MDK, NeoForge 21.10.64 sources, client artifact, and the converted
+  workspace compile. Generated code outside that workspace should still be
+  compiled before release.
 - **NeoForm source recompilation fails in the local environment.** The converted
   `test-melon` workspace reached `createMinecraftArtifacts` without network
   errors, but NeoForm then failed while recompiling the Minecraft `package-info`
-  source before mod code compilation. This is separate from repository
-  selection and remains part of the real-workspace validation.
+  source before mod code compilation. Reusing the existing artifacts proved the
+  generated mod sources compile. Fresh artifact creation remains part of the
+  real-workspace validation.
 - **The baseline generator had no `apis/` directory or standalone language
   directory.** A name-only NeoForge API descriptor was added. Language output
   continues through the generator's `language_file` specification.
