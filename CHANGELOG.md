@@ -2,6 +2,17 @@
 
 Version format: `{mcreator_version}-MAJOR.MINOR.PATCH.REVISION[-TYPE]`. The patch number is incremented once per dialogue round and the revision is incremented for source changes.
 
+## 2026.3-1.0.5.30-beta
+
+### Changes
+- Generated NeoForge workspaces default to the `auto` repository profile, which keeps the public repositories when the official NeoForge host is reachable and selects a locale-appropriate regional profile when it is not.
+- Automatic selection distinguishes China and Russia, and the NeoForged CDN is attempted before the Google mirror that can be reset in restricted networks.
+- The NeoForge generator declares a workspace subversion so existing and converted workspaces refresh their build files during workspace setup.
+
+### Known Limitations
+- The automatic probe needs a working route to the official NeoForge host; otherwise it relies on the selected regional CDN and mirrors.
+- Region selection uses the system locale. Explicit `public`, `china`, `russia`, or `mirrors` selection remains available for unusual network layouts.
+
 ## 2026.3-1.0.4.28-beta
 
 ### Changes

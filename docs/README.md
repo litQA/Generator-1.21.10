@@ -102,26 +102,37 @@ remains portable and contains no machine-specific paths.
 
 ## Network-restricted workspace builds
 
-Generated NeoForge workspaces use the standard public Maven repositories by
-default. When the public NeoForge host is unreachable, select a regional mirror
-profile before running workspace setup or Gradle:
+Generated NeoForge workspaces use the `auto` repository profile by default. At
+settings evaluation, `auto` probes the official NeoForge repository. Healthy
+connections keep the standard public repositories; when the official host is
+unreachable, the profile selects China or Russia from the system locale and
+places regional mirrors and the NeoForged CDN before the public URL.
+
+A profile can be selected explicitly:
 
 ```text
+gradlew.bat build -PmcreatorMavenMirror=public
 gradlew.bat build -PmcreatorMavenMirror=china
 gradlew.bat build -PmcreatorMavenMirror=russia
+gradlew.bat build -PmcreatorMavenMirror=mirrors
 ```
 
 The setting can also be added to the generated workspace's `gradle.properties`
-or supplied through the `MCREATOR_MAVEN_MIRROR` environment variable. Supported values
-are `public`, `china`, `russia`, and `mirrors`; `auto` currently enables both
-regional mirror groups. The default remains `public`.
+or supplied through the `MCREATOR_MAVEN_MIRROR` environment variable.
 
 Regional profiles place mirrors and the NeoForged CDN before the public
 NeoForged repository. China mode uses Aliyun, Tencent Cloud, Huawei Cloud, the
 BMCLAPI Minecraft library mirror, and the NeoForged CDN. Russia mode uses
-GitVerse and the Google Maven Central mirror plus the NeoForged CDN. Repository
-ordering is defined in the generated workspace `settings.gradle` so
-ModDevGradle cannot move its own official repository ahead of the mirrors.
+GitVerse and the Google Maven Central mirror plus the NeoForged CDN. The CDN is
+ordered before the Google mirror so a reset from one mirror cannot prevent the
+CDN attempt. Repository ordering is defined in the generated workspace
+`settings.gradle` so ModDevGradle cannot move its own official repository ahead
+of the mirrors.
+
+The NeoForge generator declares a workspace `subversion`, so workspace setup
+detects changed build files and refreshes them for existing workspaces. If a
+converted workspace still runs old build files, run setup again for that
+workspace before invoking Gradle.
 
 The plugin does not require a Java plugin entry point. MCreator's generator
 discovery loads the three `generator.yaml` files from the archive root.

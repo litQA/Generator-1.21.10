@@ -1,6 +1,7 @@
 name: NeoForge for @minecraft (@buildfileversion)
 status: experimental
 buildfileversion: 21.10.64
+subversion: 1.0
 
 import:
   - datapack-1.21.10

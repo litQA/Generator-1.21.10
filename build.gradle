@@ -118,6 +118,13 @@ tasks.register('validatePlugin') {
         if (!neoGenerator.contains('buildfileversion: 21.10.64')) {
             throw new GradleException('NeoForge generator must target 21.10.64')
         }
+        if (!(neoGenerator =~ /(?m)^subversion:\s*\S+\s*$/).find()) {
+            throw new GradleException('NeoForge generator must define a workspace subversion')
+        }
+        def neoWorkspaceSettings = file('src/neoforge-1.21.10/workspacebase/settings.gradle').getText('UTF-8')
+        if (!neoWorkspaceSettings.contains("?: 'auto'") || !neoWorkspaceSettings.contains('PREFER_SETTINGS')) {
+            throw new GradleException('NeoForge workspace must default to auto mirrors with settings-level repositories')
+        }
         if (!(neoGenerator =~ /(?m)^import:\s*\r?\n\s*-\s*datapack-1\.21\.10\s*$/).find()) {
             throw new GradleException('NeoForge generator must import datapack-1.21.10')
         }

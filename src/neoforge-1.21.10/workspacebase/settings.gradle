@@ -1,9 +1,32 @@
 pluginManagement {
-    def mirrorMode = (settings.providers.gradleProperty('mcreatorMavenMirror').orNull
+    def publicProbeUrl = 'https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml'
+    def configuredMirrorMode = (settings.providers.gradleProperty('mcreatorMavenMirror').orNull
             ?: System.getenv('MCREATOR_MAVEN_MIRROR')
-            ?: 'public').toString().toLowerCase(java.util.Locale.ROOT)
-    def preferChina = mirrorMode in ['china', 'mirrors', 'auto']
-    def preferRussia = mirrorMode in ['russia', 'mirrors', 'auto']
+            ?: 'auto').toString().toLowerCase(java.util.Locale.ROOT)
+    def officialReachable = {
+        try {
+            def connection = new java.net.URL(publicProbeUrl).openConnection()
+            connection.connectTimeout = 1500
+            connection.readTimeout = 1500
+            connection.requestMethod = 'HEAD'
+            connection.instanceFollowRedirects = true
+            int status = connection.responseCode
+            connection.disconnect()
+            return status >= 200 && status < 400
+        } catch (Exception ignored) {
+            return false
+        }
+    }
+    def automaticMirrorMode = {
+        def locale = java.util.Locale.getDefault()
+        if (locale.country in ['RU', 'BY', 'KZ'] || locale.language == 'ru') 'russia' else 'china'
+    }
+    def mirrorMode = configuredMirrorMode
+    if (mirrorMode == 'auto') {
+        mirrorMode = officialReachable() ? 'public' : automaticMirrorMode()
+    }
+    def preferChina = mirrorMode in ['china', 'mirrors']
+    def preferRussia = mirrorMode in ['russia', 'mirrors']
 
     repositories {
         if (preferChina) {
@@ -14,17 +37,10 @@ pluginManagement {
         }
         if (preferRussia) {
             maven { name = 'GitVerseCentral'; url = 'https://mvn-mirror.gitverse.ru' }
-            maven { name = 'GoogleCentral'; url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
-        }
-        if (preferChina || preferRussia) {
-            maven { name = 'NeoForgedCDN'; url = 'https://neoforged.forgecdn.net/releases' }
         }
         gradlePluginPortal()
         mavenCentral()
         maven { name = 'NeoForged'; url = 'https://maven.neoforged.net/releases' }
-        if (!preferChina && !preferRussia) {
-            maven { name = 'NeoForgedCDN'; url = 'https://neoforged.forgecdn.net/releases' }
-        }
     }
 }
 
@@ -32,11 +48,34 @@ plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 
-def mirrorMode = (settings.providers.gradleProperty('mcreatorMavenMirror').orNull
+def publicProbeUrl = 'https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml'
+def configuredMirrorMode = (settings.providers.gradleProperty('mcreatorMavenMirror').orNull
         ?: System.getenv('MCREATOR_MAVEN_MIRROR')
-        ?: 'public').toString().toLowerCase(java.util.Locale.ROOT)
-def preferChina = mirrorMode in ['china', 'mirrors', 'auto']
-def preferRussia = mirrorMode in ['russia', 'mirrors', 'auto']
+        ?: 'auto').toString().toLowerCase(java.util.Locale.ROOT)
+def officialReachable = {
+    try {
+        def connection = new java.net.URL(publicProbeUrl).openConnection()
+        connection.connectTimeout = 1500
+        connection.readTimeout = 1500
+        connection.requestMethod = 'HEAD'
+        connection.instanceFollowRedirects = true
+        int status = connection.responseCode
+        connection.disconnect()
+        return status >= 200 && status < 400
+    } catch (Exception ignored) {
+        return false
+    }
+}
+def automaticMirrorMode = {
+    def locale = java.util.Locale.getDefault()
+    if (locale.country in ['RU', 'BY', 'KZ'] || locale.language == 'ru') 'russia' else 'china'
+}
+def mirrorMode = configuredMirrorMode
+if (mirrorMode == 'auto') {
+    mirrorMode = officialReachable() ? 'public' : automaticMirrorMode()
+}
+def preferChina = mirrorMode in ['china', 'mirrors']
+def preferRussia = mirrorMode in ['russia', 'mirrors']
 def useMirrors = preferChina || preferRussia
 
 def publicDependencyRepos = [
@@ -78,7 +117,7 @@ if (preferChina) {
     orderedDependencyRepos.addAll(chinaMirrors)
 }
 if (preferRussia) {
-    orderedDependencyRepos.addAll(russiaMirrors)
+    orderedDependencyRepos.add(russiaMirrors[0])
 }
 if (useMirrors) {
     orderedDependencyRepos.add(neoForgedCdn)
@@ -87,13 +126,20 @@ if (useMirrors) {
 if (preferChina) {
     orderedDependencyRepos.add(bmclapi)
 }
+if (preferRussia) {
+    orderedDependencyRepos.add(russiaMirrors[1])
+}
 orderedDependencyRepos.addAll(publicDependencyRepos)
 if (!useMirrors) {
     orderedDependencyRepos.add(neoForgedCdn)
     orderedDependencyRepos.add(mojangMeta)
 }
-orderedDependencyRepos.addAll(chinaMirrors)
-orderedDependencyRepos.addAll(russiaMirrors)
+if (!preferChina) {
+    orderedDependencyRepos.addAll(chinaMirrors)
+}
+if (!preferRussia) {
+    orderedDependencyRepos.addAll(russiaMirrors)
+}
 orderedDependencyRepos.add(mojangLibraries)
 
 def seenDependencyRepos = new HashSet<String>()

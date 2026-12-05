@@ -26,6 +26,11 @@ item in a normal MCreator desktop session and record the result.
 
 - [ ] Create a NeoForge 1.21.10 workspace.
 - [ ] Run workspace setup and Gradle synchronization.
+- [ ] Confirm `settings.gradle` uses `dependencyResolutionManagement` with
+      `PREFER_SETTINGS` and `gradle.properties` defaults to the `auto` mirror
+      profile.
+- [ ] Reopen an existing or converted workspace and confirm workspace setup
+      refreshes both build files from the generator.
 - [ ] Create one block with a block item.
 - [ ] Create one item.
 - [ ] Create one procedure.
@@ -83,8 +88,18 @@ delivery's migration report are outside the blocking acceptance scope.
   `feature` base type for a Feature with generation conditions.
 - Manual plugin copies: the final archive is copied to the two locations in
   Test setup after the last build. The copies are not performed by Gradle.
+- Automatic repository selection: passed against the converted `test-melon`
+  workspace. The official host was unreachable, `auto` selected China, and
+  NeoForge and Mojang artifacts came from the CDN, BMCLAPI, and Aliyun without
+  any request to the original NeoForge host.
+- Workspace refresh rule: implemented by the generator `subversion`. Stable
+  MCreator compares the full generator version in `setupInfo` and reruns setup,
+  which refreshes the converted workspace build files.
 - MCreator GUI load: not completed because the available headless Windows
   session could not create the MCreator window. This is the remaining
   real-device check.
-- Generated block/item/procedure workspace build: pending the same real-device
-  check.
+- Generated block/item/procedure workspace build: the converted workspace
+  reached `createMinecraftArtifacts` without network errors. It then failed in
+  NeoForm's JDK source recompilation at `package-info.java`, before mod code
+  compilation. That failure is independent of the repository configuration and
+  remains under real-device validation.
