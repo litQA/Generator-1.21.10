@@ -79,25 +79,17 @@ The output is:
 build/dist/generator-1.21.10.zip
 ```
 
-The build does not copy the archive anywhere. After creating it, copy it
-manually to the two locations used for validation:
-
-1. the workspace `apps/2026.3/plugins` directory, relative to the MCreator
-   workspace root;
-2. the local MCreator installation's `plugins` directory.
-
-These locations are intentionally outside the build script so the project
-remains portable and contains no machine-specific paths.
+The build creates only the archive. Installation is environment-specific and
+is performed outside the project against the target MCreator installation.
 
 ## Installation for testing
 
 1. Build the plugin ZIP.
 2. Close MCreator.
-3. Copy the ZIP to the workspace `apps/2026.3/plugins` directory.
-4. Copy the ZIP to the local MCreator installation's `plugins` directory.
-5. Start MCreator with Java plugins enabled.
-6. Create a NeoForge workspace with Minecraft 1.21.10.
-7. Run workspace setup, create a block, an item, and a procedure, then generate
+3. Install the ZIP into the target MCreator installation's `plugins` directory.
+4. Start MCreator with Java plugins enabled.
+5. Create a NeoForge workspace with Minecraft 1.21.10.
+6. Run workspace setup, create a block, an item, and a procedure, then generate
    and build the workspace.
 
 ## Network-restricted workspace builds

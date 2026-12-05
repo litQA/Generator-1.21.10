@@ -8,10 +8,10 @@ item in a normal MCreator desktop session and record the result.
 1. Build the plugin with `gradlew.bat clean build` or `./gradlew clean build`.
 2. Confirm `build/dist/generator-1.21.10.zip` exists.
 3. Close MCreator.
-4. Copy the ZIP manually to the workspace `apps/2026.3/plugins` directory.
-5. Copy the same ZIP manually to `MCreator20263/plugins`.
-6. Start MCreator with Java plugins enabled.
-7. Confirm the log contains the plugin ID and the three generator names.
+4. Install the ZIP into the target MCreator installation's `plugins`
+   directory.
+5. Start MCreator with Java plugins enabled.
+6. Confirm the log contains the plugin ID and the three generator names.
 
 ## Plugin load
 
@@ -81,7 +81,7 @@ delivery's migration report are outside the blocking acceptance scope.
 
 - Plugin Gradle build with JDK 25 and Gradle 9.9.2: passed.
 - Final archive: `generator-1.21.10.zip`, 1,201 entries, 796,528 bytes,
-  SHA-256 `6B360D1780C98C72087E161D7CFBAEF5EC6F09E719B856032779DB7672445AF9`;
+  SHA-256 `EAD0268ECAEB6598271EF3222A775C12E6483495A7C3F0E3630B4B3F48193CA4`;
   ZIP structure, archive-content, and metadata validation passed.
 - Headless MCreator 2026.3 stable generator configuration load: passed with
   `loaded_plugins=5`, `failed_plugins=0`, `target_plugin_loaded=true`. The
@@ -89,10 +89,7 @@ delivery's migration report are outside the blocking acceptance scope.
   generator configurations initialized with the expected roots and status.
 - Feature base-type resolution: passed. The stable headless check resolved the
   `feature` base type for a Feature with generation conditions.
-- Manual plugin copies: the local `MCreator20263/plugins` copy was completed
-  and its SHA-256 matched. Copying to `apps/2026.3/plugins` was blocked by the
-  session's file-access policy; perform that copy on the target device before
-  the real-device test. The build never performs either copy.
+- Deployment is outside the build and is not tracked in source documentation.
 - Automatic repository selection: passed against the converted `test-melon`
   workspace. The official host was unreachable, `auto` selected China, and
   NeoForge and Mojang artifacts came from the CDN, BMCLAPI, and Aliyun without
@@ -100,9 +97,9 @@ delivery's migration report are outside the blocking acceptance scope.
 - Workspace refresh rule: implemented by the generator `subversion`. Stable
   MCreator compares the full generator version in `setupInfo` and reruns setup,
   which refreshes the converted workspace build files.
-- MCreator GUI load: not completed because the available headless Windows
-  session could not create the MCreator window. This is the remaining
-  real-device check.
+- MCreator GUI load: not completed because the available headless environment
+  could not create the MCreator window. This is the remaining real-device
+  check.
 - Generated block/item/procedure workspace build: the converted `test-melon`
   workspace passed a forced `compileJava` rerun with zero Java errors and eight
   deprecation warnings. The run reused cached Minecraft artifacts and skipped

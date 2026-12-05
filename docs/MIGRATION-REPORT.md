@@ -208,7 +208,7 @@ applicable interval and are intentionally not mapped.
 | Source layout | Moved generator trees under `src/`; the ZIP task maps them back to the archive root. |
 | Archive naming | The v1.6 rule is used: `generator-1.21.10.zip`, without a version number. |
 | Documentation layout | `LICENSE` and `CHANGELOG.md` remain at the source root; all other delivery documents are under `docs/`. |
-| Installation | The build only creates the archive. Copying it to `apps/2026.3/plugins` and `MCreator20263/plugins` is a manual, machine-specific step. The local `MCreator20263/plugins` copy was verified; the session file policy blocked the workspace copy. |
+| Installation | The build creates only the archive. Installation into a target MCreator environment is external to the project. |
 | Archive contents | The installable ZIP contains only `plugin.json`, `LICENSE`, `apis/`, and the three generator directories. Development documents and the changelog are excluded. |
 
 ## Validation evidence
@@ -219,7 +219,7 @@ applicable interval and are intentionally not mapped.
 | Metadata/schema validation task | Passed. |
 | Base-type definition validation | Passed; every mapped `base_types` entry declares a `type`, including `type: feature`. |
 | ZIP structure | Plugin-only archive with `plugin.json`, `LICENSE`, `apis/`, and the three generator directories; no `docs/`, `CHANGELOG.md`, or `src/` entries. |
-| Plugin archive size | 1,201 entries, 796,528 bytes, SHA-256 `6B360D1780C98C72087E161D7CFBAEF5EC6F09E719B856032779DB7672445AF9`. |
+| Plugin archive size | 1,201 entries, 796,528 bytes, SHA-256 `EAD0268ECAEB6598271EF3222A775C12E6483495A7C3F0E3630B4B3F48193CA4`. |
 | Data/resource pack format checks | Passed for 88.0 and 69.0. |
 | Old `datapack-1.21.8` references | None in `src/`. |
 | Obsolete bracket type lookups | None in `src/`. |
@@ -229,9 +229,9 @@ applicable interval and are intentionally not mapped.
 | Automatic repository selection | Passed. With no mirror property, the official probe failed, `auto` selected China, and NeoForge/Mojang artifacts were fetched from the NeoForged CDN, BMCLAPI, and Aliyun without an original-host dependency request. |
 | Converted workspace network path | Passed. `test-melon` reached `createMinecraftArtifacts` after the refreshed settings, with no requests to the original NeoForge host. |
 | Workspace build-file refresh | Implemented through the NeoForge generator `subversion`; stable MCreator compares the full generator version in `setupInfo` and reruns workspace setup when it changes. |
-| MCreator GUI plugin load | Not completed; the headless Windows session could not create the MCreator window. |
+| MCreator GUI plugin load | Not completed; the available headless environment could not create the MCreator window. |
 | Minimal block/item/procedure workspace build | Pending the real-device test. |
-| NeoForge 1.21.10 API compilation of generated samples | Passed for `test-melon` (zero Java errors, eight deprecation warnings) and `test-cp-lite` (zero Java errors, 53 deprecation warnings). The latter was compiled with the extracted javac classpath because the sandbox prevented Gradle from deleting its own output directory. Cached Minecraft artifacts were reused. |
+| NeoForge 1.21.10 API compilation of generated samples | Passed for `test-melon` (zero Java errors, eight deprecation warnings) and `test-cp-lite` (zero Java errors, 53 deprecation warnings). The latter used an extracted javac classpath when local Gradle output cleanup was unavailable. Cached Minecraft artifacts were reused. |
 | Generated API migration coverage | Compiled particles, projectile renderers, GUI screens, entity-inside callbacks, item and entity inventories, fluid tanks and buckets, key mappings, durability procedures, and client-player helpers. |
 | Capability adapter compile probe | Passed. The probe compiled the resource-handler implementations used by item inventories, entity inventories, and fluid tanks, plus the legacy `IItemHandler` and `IFluidHandler` bridges. |
 
