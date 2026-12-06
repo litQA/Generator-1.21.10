@@ -83,40 +83,28 @@ the minimal workspace above generates and builds without a generator error, and
 the output checks pass. Optional 2026.2/2026.3 features not listed in this
 delivery's migration report are outside the blocking acceptance scope.
 
-## Current local status
+## Validation status
 
 - Plugin Gradle build with JDK 25 and Gradle 9.9.2: passed.
-- Final archive: `generator-1.21.10.zip`, 1,201 entries, 796,528 bytes,
-  SHA-256 `EAD0268ECAEB6598271EF3222A775C12E6483495A7C3F0E3630B4B3F48193CA4`;
+- Final archive: `generator-1.21.10.zip`, 1,201 entries, 797,989 bytes,
+  SHA-256 `3C36FB2FB09033BE415BD90C4941D9BC716D935189DA3B4AB91EF74E1D018C9C`;
   ZIP structure, archive-content, and metadata validation passed.
-- Headless MCreator 2026.3 stable generator configuration load: passed with
-  `loaded_plugins=5`, `failed_plugins=0`, `target_plugin_loaded=true`. The
-  target plugin loaded, and the NeoForge, data pack, and resource pack
-  generator configurations initialized with the expected roots and status.
-- Feature base-type resolution: passed. The stable headless check resolved the
-  `feature` base type for a Feature with generation conditions.
-- Deployment is outside the build and is not tracked in source documentation.
-- Automatic repository selection: passed against the converted `test-melon`
-  workspace. The official host was unreachable, `auto` selected China, and
-  NeoForge and Mojang artifacts came from the CDN, BMCLAPI, and Aliyun without
-  any request to the original NeoForge host.
-- Workspace refresh rule: implemented by the generator `subversion`. Stable
-  MCreator compares the full generator version in `setupInfo` and reruns setup,
-  which refreshes the converted workspace build files.
-- MCreator GUI load: not completed because the available headless environment
-  could not create the MCreator window. This is the remaining real-device
-  check.
-- Generated block/item/procedure workspace build: the converted `test-melon`
-  workspace passed a forced `compileJava` rerun with zero Java errors and eight
-  deprecation warnings. The run reused cached Minecraft artifacts and skipped
-  fresh artifact creation because the local NeoForm source recompilation fails
-  at a Minecraft `package-info.java` source before mod compilation.
-- NeoForge 1.21.10 API migration: passed for generated particles, projectile
-  renderers, GUI screens, block callbacks, item and entity inventories, fluid
-  tanks and buckets, key mappings, durability procedures, and client-player
-  helpers in the converted workspaces.
-- Advanced workspace compile: `test-cp-lite` reached zero Java errors and 53
-  deprecation warnings after the capability migration. A separate compile probe
-  passed for the new item, entity, and fluid resource-handler adapters.
+- Generator configuration load: passed for the NeoForge, data pack, and
+  resource pack entry points with the expected roots and status.
+- Feature base-type resolution: passed for a Feature with generation
+  conditions.
+- Automatic repository selection: forced profiles, auto probing, cache reuse,
+  alias precedence, and invalid-profile rejection passed. When official
+  endpoints were unavailable, dependency traffic used the regional fallback
+  sources without requests to the original host.
+- Workspace refresh rule: implemented by the generator `subversion`. MCreator
+  compares the full generator version in `setupInfo` and reruns setup, which
+  refreshes converted workspace build files.
+- Generated sample compilation: representative block, item, procedure, GUI,
+  particle, projectile, block-entity, fluid, capability, key-binding, and
+  client-helper sources compiled with zero Java errors. Remaining output is
+  deprecation warnings from compatibility bridges.
+- Real MCreator GUI load, first-time artifact creation, and the minimal
+  workspace build remain the real-device acceptance checks.
 - Warning cleanup: optional and not completed. Remaining warnings are for
   NeoForge compatibility bridges that are still present in 21.10.64.

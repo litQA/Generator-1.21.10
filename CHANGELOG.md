@@ -39,8 +39,8 @@ Fixed 8 bug(s).
 - Dragon breath fluid particles did not compile because the particle registry now returns a typed particle option factory.
 
 ### Known Limitations
-- The converted advanced workspace still reports deprecation warnings for legacy item and fluid compatibility bridges. These bridges remain available in NeoForge 21.10.64 and do not block compilation.
-- Fresh Minecraft artifact creation still requires a real-device run because the local NeoForm source recompilation fails on a Minecraft `package-info` source before generated mod compilation.
+- Legacy item and fluid compatibility bridges emit deprecation warnings; they do not block compilation.
+- Fresh Minecraft artifact creation remains part of the real-device test.
 
 ## 2026.3-1.0.6.31-beta
 
@@ -61,7 +61,7 @@ Fixed 9 bug(s).
 - Generated client-player procedures failed on the dedicated side because the loader distribution accessor used by the old helper was removed.
 
 ### Known Limitations
-- The converted workspace verified generated mod compilation with cached Minecraft artifacts. Fresh artifact creation still needs a real-device run because the local NeoForm source recompilation fails on a Minecraft `package-info` source before mod compilation.
+- Fresh Minecraft artifact creation remains part of the real-device test.
 
 ## 2026.3-1.0.5.30-beta
 

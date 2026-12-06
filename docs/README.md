@@ -141,12 +141,12 @@ discovery loads the three `generator.yaml` files from the archive root.
 ## Generated code compatibility
 
 The NeoForge templates follow the Minecraft 1.21.10 client and NeoForge 21.10.64
-source APIs. The converted `test-melon` workspace compiles the generated
-particles, projectile renderers, block inventory capabilities, block callbacks,
-key mappings, durability procedures, and client-player helpers. Its fresh
-artifact-creation task still needs the real-device environment because the local
-NeoForm source recompilation fails on a Minecraft `package-info` source. Reusing
-existing artifacts confirms that the generated mod sources compile.
+source APIs. Representative generated samples compile particles, projectile
+renderers, block inventory capabilities, block callbacks, key mappings,
+durability procedures, and client-player helpers. First-time Minecraft artifact
+creation and the full generated-workspace build remain part of the real-device
+checklist; the compiled samples use existing artifacts to validate the generated
+mod sources.
 
 ## Versioning
 

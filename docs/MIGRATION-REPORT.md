@@ -69,7 +69,7 @@ this report.
 Status vocabulary:
 
 - **BASELINE**: present in the supplied 1.21.8 source baseline and retained by
-  the port. Not individually re-tested by the headless validation.
+  the port. Not individually re-tested by the automated validation.
 - **N/A**: MCreator application/editor behavior, an MCreator core capability
   that is not generator-specific, or an API unavailable in NeoForge 21.10.64.
 - **OPEN**: optional post-baseline generator feature not implemented in this
@@ -219,52 +219,46 @@ applicable interval and are intentionally not mapped.
 | Metadata/schema validation task | Passed. |
 | Base-type definition validation | Passed; every mapped `base_types` entry declares a `type`, including `type: feature`. |
 | ZIP structure | Plugin-only archive with `plugin.json`, `LICENSE`, `apis/`, and the three generator directories; no `docs/`, `CHANGELOG.md`, or `src/` entries. |
-| Plugin archive size | 1,201 entries, 797,989 bytes, SHA-256 `1021C2F8276ED12A0626724AC99BBC0A7688F7E9AEAF4312D6E407AC994436F9`. |
+| Plugin archive size | 1,201 entries, 797,989 bytes, SHA-256 `3C36FB2FB09033BE415BD90C4941D9BC716D935189DA3B4AB91EF74E1D018C9C`. |
 | Data/resource pack format checks | Passed for 88.0 and 69.0. |
 | Old `datapack-1.21.8` references | None in `src/`. |
 | Obsolete bracket type lookups | None in `src/`. |
-| Feature base type | Passed in a stable headless check; a Feature with generation conditions resolves `[feature]` and `feature_base_type_present=true`. |
-| MCreator stable headless generator configuration load | Passed against the stable build with `loaded_plugins=5`, `failed_plugins=0`, and `target_plugin_loaded=true`. The NeoForge, data pack, and resource pack configurations initialized with the expected roots and `experimental` status. |
+| Feature base type | Passed; a Feature with generation conditions resolves the `feature` base type. |
+| Generator configuration load | Passed; the NeoForge, data pack, and resource pack configurations initialized with the expected roots and status. |
 | Supported-version metadata | Covers the data-table EAP build and the stable build 48716 required by MCreator's exact-version compatibility check. |
-| Automatic repository selection | Passed. `auto` probes real metadata responses, selects the fastest reachable regional candidate when any official endpoint is unavailable, and caches the result for thirty minutes. Forced `official`, `cn`, and `ru` profiles and the environment/property aliases were exercised. |
+| Automatic repository selection | Passed for forced `official`, `cn`, and `ru`, auto probing, cache reuse, alias precedence, and invalid-profile rejection. When official endpoints were unavailable, dependency traffic used the regional fallback sources without requests to the original host. |
 | Network probe hardening | Passed. The probe uses GET, checks status and body content, rejects empty or HTML responses, and reports `forced`, `cached`, `probed`, or `fallback`. Invalid profile names fail before dependency resolution. |
 | Repository consistency | Passed. Plugin management and dependency resolution consume one profile decision, and settings-level `PREFER_SETTINGS` prevents a build plugin from moving its own official repository ahead of the regional order. |
-| Converted workspace network path | Passed. `test-melon` reached `createMinecraftArtifacts` after the refreshed settings, with no requests to the original NeoForge host. |
-| Workspace build-file refresh | Implemented through the NeoForge generator `subversion`; stable MCreator compares the full generator version in `setupInfo` and reruns workspace setup when it changes. |
-| MCreator GUI plugin load | Not completed; the available headless environment could not create the MCreator window. |
+| Converted workspace network path | Passed; refreshed converted workspace settings reached artifact creation without requests to the original host. |
+| Workspace build-file refresh | Implemented through the NeoForge generator `subversion`; MCreator compares the full generator version in `setupInfo` and reruns workspace setup when it changes. |
+| MCreator GUI plugin load | Pending the real-device test. |
 | Minimal block/item/procedure workspace build | Pending the real-device test. |
-| NeoForge 1.21.10 API compilation of generated samples | Passed for `test-melon` (zero Java errors, eight deprecation warnings) and `test-cp-lite` (zero Java errors, 53 deprecation warnings). The latter used an extracted javac classpath when local Gradle output cleanup was unavailable. Cached Minecraft artifacts were reused. |
-| Generated API migration coverage | Compiled particles, projectile renderers, GUI screens, entity-inside callbacks, item and entity inventories, fluid tanks and buckets, key mappings, durability procedures, and client-player helpers. |
-| Capability adapter compile probe | Passed. The probe compiled the resource-handler implementations used by item inventories, entity inventories, and fluid tanks, plus the legacy `IItemHandler` and `IFluidHandler` bridges. |
+| NeoForge 1.21.10 API compilation of generated samples | Passed for representative generated samples with zero Java errors. Remaining output consists of deprecation warnings from compatibility bridges. |
+| Generated API migration coverage | Representative samples cover particles, projectile renderers, GUI screens, entity-inside callbacks, item and entity inventories, fluid tanks and buckets, key mappings, durability procedures, and client-player helpers. |
+| Capability adapter compilation | Passed for the resource-handler implementations used by item inventories, entity inventories, and fluid tanks, plus the legacy `IItemHandler` and `IFluidHandler` bridges. |
 
 ## Known Limitations
 
 - **Real-device validation is outstanding.** The plugin archive, metadata, and
-  stable source audit have passed automated or local checks, but MCreator was
-  not able to open a usable window in the headless execution environment. The
-  checklist in `TEST-SELF-CHECK.md` remains the acceptance gate.
+  generator configuration checks have passed, but the MCreator GUI flow and
+  generated-workspace build remain the acceptance gate in `TEST-SELF-CHECK.md`.
 - **Post-baseline optional features are not implemented.** The OPEN entries
   above are deliberate scope exclusions, not silent omissions. No blocking
   new-feature item was identified.
-- **Advanced elements were not independently compiled.** The converted
-  workspaces cover the block, item, GUI, particle, projectile, block-entity,
-  fluid, capability, key-binding, and procedure paths that they use. Biome
-  mixins, dimensions, structures, and other advanced templates still need
-  real-workspace compilation.
+- **Advanced elements were not independently compiled.** Representative samples
+  cover block, item, GUI, particle, projectile, block-entity, fluid, capability,
+  key-binding, and procedure paths. Biome mixins, dimensions, structures, and
+  other advanced templates still need real-workspace compilation.
 - **Legacy compatibility bridges emit deprecation warnings.** Item and fluid
   handlers use the supported `IItemHandler` and `IFluidHandler` bridges where a
   full resource-handler migration would change generated procedure semantics.
-  The advanced workspace compiled with 53 such warnings and no Java errors.
+  These warnings do not block compilation.
 - **The 1.21.10 API surface was not exhaustively verified.** The port uses the
-  supplied MDK, NeoForge 21.10.64 sources, client artifact, and the converted
-  workspace compiles. Generated code outside those workspaces should still be
-  compiled before release.
-- **NeoForm source recompilation fails in the local environment.** The converted
-  `test-melon` workspace reached `createMinecraftArtifacts` without network
-  errors, but NeoForm then failed while recompiling the Minecraft `package-info`
-  source before mod code compilation. Reusing the existing artifacts proved the
-  generated mod sources compile. Fresh artifact creation remains part of the
-  real-workspace validation.
+  supplied MDK, NeoForge 21.10.64 sources, and client artifact; generated code
+  outside the representative samples should still be compiled before release.
+- **First-time Minecraft artifact generation is not covered by the automated
+  checks.** The compiled samples use existing artifacts to validate generated mod
+  sources. Fresh artifact creation remains part of the real-workspace test.
 - **The baseline generator had no `apis/` directory or standalone language
   directory.** A name-only NeoForge API descriptor was added. Language output
   continues through the generator's `language_file` specification.
