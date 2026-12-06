@@ -1,46 +1,243 @@
 pluginManagement {
-    def publicProbeUrl = 'https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml'
-    def configuredMirrorMode = (settings.providers.gradleProperty('mcreatorMavenMirror').orNull
+    def requestedProfile = (settings.providers.gradleProperty('mcreatorMavenMirror').orNull
+            ?: settings.providers.gradleProperty('networkProfile').orNull
             ?: System.getenv('MCREATOR_MAVEN_MIRROR')
-            ?: 'auto').toString().toLowerCase(java.util.Locale.ROOT)
-    def officialReachable = {
+            ?: System.getenv('MCREATOR_NETWORK_PROFILE')
+            ?: 'auto').toString().trim().toLowerCase(java.util.Locale.ROOT)
+
+    def profileAliases = [
+            'auto'    : 'auto',
+            'mirrors' : 'auto',
+            'official': 'official',
+            'public'  : 'official',
+            'cn'      : 'cn',
+            'china'   : 'cn',
+            'ru'      : 'ru',
+            'russia'  : 'ru'
+    ]
+    def selectedProfile = profileAliases[requestedProfile]
+    if (selectedProfile == null) {
+        throw new GradleException("Unknown network profile '" + requestedProfile
+                + "'. Use auto, official, cn, or ru.")
+    }
+
+    def timeoutMs = 2000
+    def cacheTtlMs = 30L * 60L * 1000L
+    def probe = { String url ->
+        java.net.HttpURLConnection connection = null
+        def stream = null
         try {
-            def connection = new java.net.URL(publicProbeUrl).openConnection()
-            connection.connectTimeout = 1500
-            connection.readTimeout = 1500
-            connection.requestMethod = 'HEAD'
+            connection = (java.net.HttpURLConnection) new java.net.URL(url).openConnection()
+            connection.connectTimeout = timeoutMs
+            connection.readTimeout = timeoutMs
             connection.instanceFollowRedirects = true
+            connection.requestMethod = 'GET'
+            connection.setRequestProperty('Accept', 'application/xml,text/xml,application/x-maven-pom+xml,*/*;q=0.1')
+            connection.setRequestProperty('Accept-Encoding', 'identity')
+            connection.setRequestProperty('Range', 'bytes=0-255')
+            connection.setRequestProperty('User-Agent', 'MCreator-Generator-Network/1.0')
+
             int status = connection.responseCode
-            connection.disconnect()
-            return status >= 200 && status < 400
-        } catch (Exception ignored) {
-            return false
+            if (status < 200 || status >= 400) {
+                return -1L
+            }
+
+            stream = connection.inputStream
+            byte[] buffer = new byte[256]
+            int read = stream.read(buffer)
+            if (read <= 0) {
+                return -1L
+            }
+            def prefix = new String(buffer, 0, read, java.nio.charset.StandardCharsets.UTF_8)
+                    .trim()
+                    .toLowerCase(java.util.Locale.ROOT)
+            if (prefix.startsWith('<!doctype html') || prefix.startsWith('<html')) {
+                return -1L
+            }
+            return 0L
+        } catch (Throwable ignored) {
+            return -1L
+        } finally {
+            if (stream != null) {
+                try {
+                    stream.close()
+                } catch (Throwable ignored) {
+                }
+            }
+            if (connection != null) {
+                connection.disconnect()
+            }
         }
     }
-    def automaticMirrorMode = {
-        def locale = java.util.Locale.getDefault()
-        if (locale.country in ['RU', 'BY', 'KZ'] || locale.language == 'ru') 'russia' else 'china'
+
+    def probeLatency = { String url ->
+        long started = System.nanoTime()
+        if (probe(url) < 0L) {
+            return -1L
+        }
+        return (System.nanoTime() - started) / 1000000L
     }
-    def mirrorMode = configuredMirrorMode
-    if (mirrorMode == 'auto') {
-        mirrorMode = officialReachable() ? 'public' : automaticMirrorMode()
+
+    def officialEndpoints = [
+            'https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml',
+            'https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/maven-metadata.xml',
+            'https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver-convention/maven-metadata.xml',
+            'https://maven.neoforged.net/mojang-meta/net/neoforged/minecraft-dependencies/maven-metadata.xml'
+    ]
+    def cnCandidates = [
+            [name: 'AliyunPublic', url: 'https://maven.aliyun.com/repository/public/org/slf4j/slf4j-api/maven-metadata.xml'],
+            [name: 'TencentPublic', url: 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/org/slf4j/slf4j-api/maven-metadata.xml'],
+            [name: 'HuaweiPublic', url: 'https://repo.huaweicloud.com/repository/maven/org/slf4j/slf4j-api/maven-metadata.xml'],
+            [name: 'NeoForgedCDN', url: 'https://neoforged.forgecdn.net/releases/net/neoforged/neoforge/maven-metadata.xml'],
+            [name: 'BMCLAPI', url: 'https://bmclapi2.bangbang93.com/maven/org/slf4j/slf4j-api/maven-metadata.xml']
+    ]
+    def ruCandidates = [
+            [name: 'GitVerseCentral', url: 'https://mvn-mirror.gitverse.ru/org/slf4j/slf4j-api/maven-metadata.xml'],
+            [name: 'GoogleCentral', url: 'https://maven-central.storage-download.googleapis.com/maven2/org/slf4j/slf4j-api/maven-metadata.xml'],
+            [name: 'NeoForgedCDN', url: 'https://neoforged.forgecdn.net/releases/net/neoforged/neoforge/maven-metadata.xml']
+    ]
+
+    def bestCandidate = { List candidates ->
+        def hits = []
+        candidates.each { candidate ->
+            long latency = probeLatency(candidate.url)
+            if (latency >= 0L) {
+                hits.add([name: candidate.name, latency: latency])
+            }
+        }
+        if (hits.isEmpty()) {
+            return null
+        }
+        return hits.sort { left, right -> left.latency <=> right.latency }.first()
     }
-    def preferChina = mirrorMode in ['china', 'mirrors']
-    def preferRussia = mirrorMode in ['russia', 'mirrors']
+
+    def locale = java.util.Locale.getDefault()
+    def localeRegion = (locale.country in ['RU', 'BY', 'KZ'] || locale.language == 'ru') ? 'ru' : 'cn'
+    def cacheFile = new java.io.File(settings.gradle.gradleUserHomeDir,
+            'caches/neoforge-generator/network-profile.properties')
+
+    def cachedProfile = null
+    if (selectedProfile == 'auto') {
+        try {
+            if (cacheFile.isFile()) {
+                def properties = new java.util.Properties()
+                cacheFile.withInputStream { properties.load(it) }
+                def cached = (properties.getProperty('profile') ?: '')
+                        .trim()
+                        .toLowerCase(java.util.Locale.ROOT)
+                long timestamp = Long.parseLong(properties.getProperty('timestamp') ?: '0')
+                long age = System.currentTimeMillis() - timestamp
+                if (cached in ['official', 'cn', 'ru'] && age >= 0L && age <= cacheTtlMs) {
+                    cachedProfile = cached
+                }
+            }
+        } catch (Throwable ignored) {
+            cachedProfile = null
+        }
+    }
+
+    def profile = selectedProfile
+    def profileSource = 'forced'
+    if (selectedProfile == 'auto') {
+        if (cachedProfile != null) {
+            profile = cachedProfile
+            profileSource = 'cached'
+        } else {
+            boolean officialReachable = true
+            for (def endpoint : officialEndpoints) {
+                if (probeLatency(endpoint) < 0L) {
+                    officialReachable = false
+                    break
+                }
+            }
+
+            if (officialReachable) {
+                profile = 'official'
+                profileSource = 'probed'
+            } else {
+                def cnCandidate = bestCandidate(cnCandidates)
+                def ruCandidate = bestCandidate(ruCandidates)
+                if (cnCandidate == null && ruCandidate == null) {
+                    profile = 'official'
+                    profileSource = 'fallback'
+                } else if (cnCandidate == null) {
+                    profile = 'ru'
+                    profileSource = 'probed'
+                } else if (ruCandidate == null) {
+                    profile = 'cn'
+                    profileSource = 'probed'
+                } else if (cnCandidate.latency < ruCandidate.latency) {
+                    profile = 'cn'
+                    profileSource = 'probed'
+                } else if (ruCandidate.latency < cnCandidate.latency) {
+                    profile = 'ru'
+                    profileSource = 'probed'
+                } else {
+                    profile = localeRegion
+                    profileSource = 'probed'
+                }
+            }
+
+            try {
+                cacheFile.parentFile?.mkdirs()
+                def properties = new java.util.Properties()
+                properties.setProperty('profile', profile)
+                properties.setProperty('timestamp', Long.toString(System.currentTimeMillis()))
+                cacheFile.withOutputStream {
+                    properties.store(it, 'NeoForge generator network profile')
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    settings.ext.networkProfile = profile
+    settings.ext.networkProfileSource = profileSource
+    println('[network] profile=' + profile + ' (' + profileSource + ')')
+
+    def pluginRepos = []
+    def addPluginRepo = { String name, String url ->
+        if (!pluginRepos.any { it.name == name }) {
+            pluginRepos.add([name: name, url: url])
+        }
+    }
+    def cdnUrl = 'https://neoforged.forgecdn.net/releases'
+    def probedRegional = profileSource == 'probed'
+
+    if (profile == 'cn') {
+        if (probedRegional) {
+            addPluginRepo('NeoForgedCDN', cdnUrl)
+        }
+        addPluginRepo('AliyunGradlePlugin', 'https://maven.aliyun.com/repository/gradle-plugin')
+        addPluginRepo('AliyunPublic', 'https://maven.aliyun.com/repository/public')
+        addPluginRepo('TencentPublic', 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/')
+        addPluginRepo('HuaweiPublic', 'https://repo.huaweicloud.com/repository/maven/')
+        if (!probedRegional) {
+            addPluginRepo('NeoForgedCDN', cdnUrl)
+        }
+    } else if (profile == 'ru') {
+        if (probedRegional) {
+            addPluginRepo('NeoForgedCDN', cdnUrl)
+        }
+        addPluginRepo('GitVerseCentral', 'https://mvn-mirror.gitverse.ru')
+        addPluginRepo('GoogleCentral', 'https://maven-central.storage-download.googleapis.com/maven2/')
+        if (!probedRegional) {
+            addPluginRepo('NeoForgedCDN', cdnUrl)
+        }
+    }
+
+    addPluginRepo('GradlePluginPortal', 'https://plugins.gradle.org/m2')
+    addPluginRepo('MavenCentral', 'https://repo.maven.apache.org/maven2')
+    addPluginRepo('NeoForged', 'https://maven.neoforged.net/releases')
+    addPluginRepo('NeoForgedCDN', cdnUrl)
 
     repositories {
-        if (preferChina) {
-            maven { name = 'AliyunGradlePlugin'; url = 'https://maven.aliyun.com/repository/gradle-plugin' }
-            maven { name = 'AliyunPublic'; url = 'https://maven.aliyun.com/repository/public' }
-            maven { name = 'TencentPublic'; url = 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
-            maven { name = 'HuaweiPublic'; url = 'https://repo.huaweicloud.com/repository/maven/' }
+        pluginRepos.each { repo ->
+            maven {
+                name = repo.name
+                url = repo.url
+            }
         }
-        if (preferRussia) {
-            maven { name = 'GitVerseCentral'; url = 'https://mvn-mirror.gitverse.ru' }
-        }
-        gradlePluginPortal()
-        mavenCentral()
-        maven { name = 'NeoForged'; url = 'https://maven.neoforged.net/releases' }
     }
 }
 
@@ -48,35 +245,11 @@ plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 
-def publicProbeUrl = 'https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml'
-def configuredMirrorMode = (settings.providers.gradleProperty('mcreatorMavenMirror').orNull
-        ?: System.getenv('MCREATOR_MAVEN_MIRROR')
-        ?: 'auto').toString().toLowerCase(java.util.Locale.ROOT)
-def officialReachable = {
-    try {
-        def connection = new java.net.URL(publicProbeUrl).openConnection()
-        connection.connectTimeout = 1500
-        connection.readTimeout = 1500
-        connection.requestMethod = 'HEAD'
-        connection.instanceFollowRedirects = true
-        int status = connection.responseCode
-        connection.disconnect()
-        return status >= 200 && status < 400
-    } catch (Exception ignored) {
-        return false
-    }
+def networkProfile = settings.ext.networkProfile
+def networkProfileSource = settings.ext.networkProfileSource
+if (!(networkProfile in ['official', 'cn', 'ru'])) {
+    throw new GradleException('Network profile selection failed.')
 }
-def automaticMirrorMode = {
-    def locale = java.util.Locale.getDefault()
-    if (locale.country in ['RU', 'BY', 'KZ'] || locale.language == 'ru') 'russia' else 'china'
-}
-def mirrorMode = configuredMirrorMode
-if (mirrorMode == 'auto') {
-    mirrorMode = officialReachable() ? 'public' : automaticMirrorMode()
-}
-def preferChina = mirrorMode in ['china', 'mirrors']
-def preferRussia = mirrorMode in ['russia', 'mirrors']
-def useMirrors = preferChina || preferRussia
 
 def publicDependencyRepos = [
         [name: 'MavenCentral', url: 'https://repo.maven.apache.org/maven2'],
@@ -91,66 +264,71 @@ def russiaMirrors = [
         [name: 'GitVerseCentral', url: 'https://mvn-mirror.gitverse.ru'],
         [name: 'GoogleCentral', url: 'https://maven-central.storage-download.googleapis.com/maven2/']
 ]
-def neoForgedCdn = [name: 'NeoForgedCDN', url: 'https://neoforged.forgecdn.net/releases']
-def mojangMeta = [
+def cdnReleaseRepo = [
+        name: 'NeoForgedCDN',
+        url: 'https://neoforged.forgecdn.net/releases',
+        includeGroup: 'net\\.neoforged.*'
+]
+def mojangMetaRepo = [
         name: 'MojangMeta',
-        url: useMirrors ? 'https://neoforged.forgecdn.net/mojang-meta' : 'https://maven.neoforged.net/mojang-meta',
+        url: networkProfile == 'official' ? 'https://maven.neoforged.net/mojang-meta' : 'https://neoforged.forgecdn.net/mojang-meta',
         metadata: 'gradle',
         module: 'net.neoforged:minecraft-dependencies'
 ]
-def mojangLibraries = [
-        name: 'MojangMinecraftLibraries',
-        url: 'https://libraries.minecraft.net/',
-        metadata: 'pom'
-]
-def bmclapi = [
+def bmclapiRepo = [
         name: 'BMCLAPI',
         url: 'https://bmclapi2.bangbang93.com/maven',
         metadata: 'pom'
 ]
+def mojangLibrariesRepo = [
+        name: 'MojangMinecraftLibraries',
+        url: 'https://libraries.minecraft.net/',
+        metadata: 'pom'
+]
 
-// ModDevGradle adds its own project repositories and sorts the official
-// NeoForged repository first. Settings-level repositories are preferred so the
-// regional ordering below cannot be overridden by the plugin.
-def orderedDependencyRepos = []
-if (preferChina) {
-    orderedDependencyRepos.addAll(chinaMirrors)
+def dependencyRepos = []
+def addDependencyRepo = {Map repo ->
+    if (!dependencyRepos.any { it.name == repo.name }) {
+        dependencyRepos.add(repo)
+    }
 }
-if (preferRussia) {
-    orderedDependencyRepos.add(russiaMirrors[0])
-}
-if (useMirrors) {
-    orderedDependencyRepos.add(neoForgedCdn)
-    orderedDependencyRepos.add(mojangMeta)
-}
-if (preferChina) {
-    orderedDependencyRepos.add(bmclapi)
-}
-if (preferRussia) {
-    orderedDependencyRepos.add(russiaMirrors[1])
-}
-orderedDependencyRepos.addAll(publicDependencyRepos)
-if (!useMirrors) {
-    orderedDependencyRepos.add(neoForgedCdn)
-    orderedDependencyRepos.add(mojangMeta)
-}
-if (!preferChina) {
-    orderedDependencyRepos.addAll(chinaMirrors)
-}
-if (!preferRussia) {
-    orderedDependencyRepos.addAll(russiaMirrors)
-}
-orderedDependencyRepos.add(mojangLibraries)
+def probedRegional = networkProfileSource == 'probed'
 
-def seenDependencyRepos = new HashSet<String>()
-orderedDependencyRepos = orderedDependencyRepos.findAll { seenDependencyRepos.add(it.name) }
+if (networkProfile == 'official') {
+    publicDependencyRepos.each { addDependencyRepo(it) }
+    addDependencyRepo(cdnReleaseRepo)
+    addDependencyRepo(mojangMetaRepo)
+} else if (networkProfile == 'cn') {
+    if (probedRegional) {
+        addDependencyRepo(cdnReleaseRepo)
+        addDependencyRepo(mojangMetaRepo)
+    }
+    chinaMirrors.each { addDependencyRepo(it) }
+    if (!probedRegional) {
+        addDependencyRepo(cdnReleaseRepo)
+        addDependencyRepo(mojangMetaRepo)
+    }
+    addDependencyRepo(bmclapiRepo)
+    publicDependencyRepos.each { addDependencyRepo(it) }
+} else {
+    if (probedRegional) {
+        addDependencyRepo(cdnReleaseRepo)
+        addDependencyRepo(mojangMetaRepo)
+    }
+    russiaMirrors.each { addDependencyRepo(it) }
+    if (!probedRegional) {
+        addDependencyRepo(cdnReleaseRepo)
+        addDependencyRepo(mojangMetaRepo)
+    }
+    publicDependencyRepos.each { addDependencyRepo(it) }
+}
+addDependencyRepo(mojangLibrariesRepo)
 
 dependencyResolutionManagement {
     repositoriesMode.set(org.gradle.api.initialization.resolve.RepositoriesMode.PREFER_SETTINGS)
     repositories {
-        def handler = delegate
-        orderedDependencyRepos.each { repo ->
-            handler.maven {
+        dependencyRepos.each { repo ->
+            maven {
                 name = repo.name
                 url = repo.url
                 if (repo.metadata == 'gradle') {
@@ -160,6 +338,11 @@ dependencyResolutionManagement {
                 } else if (repo.metadata == 'pom') {
                     metadataSources {
                         mavenPom()
+                    }
+                }
+                if (repo.includeGroup) {
+                    content {
+                        includeGroupByRegex(repo.includeGroup)
                     }
                 }
                 if (repo.module) {

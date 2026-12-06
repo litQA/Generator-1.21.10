@@ -8,7 +8,7 @@ base.archivesName = "modid"
 
 // Dependency repositories are configured in settings.gradle so that
 // ModDevGradle cannot reorder the official NeoForged repository ahead of the
-// regional mirrors. See -PmcreatorMavenMirror=china|russia|mirrors.
+// regional mirrors. See -PmcreatorMavenMirror=auto|official|cn|ru.
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 

@@ -29,6 +29,12 @@ item in a normal MCreator desktop session and record the result.
 - [ ] Confirm `settings.gradle` uses `dependencyResolutionManagement` with
       `PREFER_SETTINGS` and `gradle.properties` defaults to the `auto` mirror
       profile.
+- [ ] Run the workspace once with `auto`, then confirm the cache under
+      `GRADLE_USER_HOME/caches/neoforge-generator` is reused without probing.
+- [ ] Force `official`, `cn`, and `ru` with `-PmcreatorMavenMirror` and confirm
+      each reports the selected profile in one `[network]` line.
+- [ ] Supply an invalid profile and confirm settings fail with the accepted
+      values before dependency resolution starts.
 - [ ] Reopen an existing or converted workspace and confirm workspace setup
       refreshes both build files from the generator.
 - [ ] Create one block with a block item.

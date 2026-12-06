@@ -125,6 +125,12 @@ tasks.register('validatePlugin') {
         if (!neoWorkspaceSettings.contains("?: 'auto'") || !neoWorkspaceSettings.contains('PREFER_SETTINGS')) {
             throw new GradleException('NeoForge workspace must default to auto mirrors with settings-level repositories')
         }
+        ['network-profile.properties', "requestMethod = 'GET'", 'Unknown network profile',
+         'profileSource', 'NeoForgedCDN'].each { marker ->
+            if (!neoWorkspaceSettings.contains(marker)) {
+                throw new GradleException("NeoForge network selection is missing required behavior: ${marker}")
+            }
+        }
         if (!(neoGenerator =~ /(?m)^import:\s*\r?\n\s*-\s*datapack-1\.21\.10\s*$/).find()) {
             throw new GradleException('NeoForge generator must import datapack-1.21.10')
         }

@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026.3-1.0.8.34-beta
+
+### Changes
+- Generated NeoForge workspaces support `auto`, `official`, `cn`, and `ru` network profiles, with legacy profile aliases.
+- Automatic profile selection probes real metadata responses, rejects empty and HTML responses, and caches the decision for thirty minutes.
+- Plugin and dependency repositories share one resolved profile; probed regional profiles try the NeoForged CDN before local mirrors.
+- Network selection reports source (`forced`, `cached`, `probed`, or `fallback`) in a single build line.
+
+### Fixes
+Fixed 3 bug(s).
+- Automatic selection could trust a successful HEAD response from a proxy error page and configure an unusable repository.
+- Automatic selection did not use one repository order for Gradle plugins and project dependencies.
+- Invalid network profile values silently used the public repositories instead of reporting the valid choices.
+
+### Known Limitations
+- The Gradle wrapper still supports one distribution URL; multi-source fallback requires an outer bootstrap.
+- Reachability probes do not guarantee that a mirror has synchronized every requested artifact.
+- The automatic decision cache can keep a regional profile active for thirty minutes after the network recovers.
+
 ## 2026.3-1.0.7.32-beta
 
 ### Changes

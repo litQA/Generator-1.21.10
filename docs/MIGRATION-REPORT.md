@@ -219,14 +219,16 @@ applicable interval and are intentionally not mapped.
 | Metadata/schema validation task | Passed. |
 | Base-type definition validation | Passed; every mapped `base_types` entry declares a `type`, including `type: feature`. |
 | ZIP structure | Plugin-only archive with `plugin.json`, `LICENSE`, `apis/`, and the three generator directories; no `docs/`, `CHANGELOG.md`, or `src/` entries. |
-| Plugin archive size | 1,201 entries, 796,528 bytes, SHA-256 `EAD0268ECAEB6598271EF3222A775C12E6483495A7C3F0E3630B4B3F48193CA4`. |
+| Plugin archive size | 1,201 entries, 797,989 bytes, SHA-256 `1021C2F8276ED12A0626724AC99BBC0A7688F7E9AEAF4312D6E407AC994436F9`. |
 | Data/resource pack format checks | Passed for 88.0 and 69.0. |
 | Old `datapack-1.21.8` references | None in `src/`. |
 | Obsolete bracket type lookups | None in `src/`. |
 | Feature base type | Passed in a stable headless check; a Feature with generation conditions resolves `[feature]` and `feature_base_type_present=true`. |
 | MCreator stable headless generator configuration load | Passed against the stable build with `loaded_plugins=5`, `failed_plugins=0`, and `target_plugin_loaded=true`. The NeoForge, data pack, and resource pack configurations initialized with the expected roots and `experimental` status. |
 | Supported-version metadata | Covers the data-table EAP build and the stable build 48716 required by MCreator's exact-version compatibility check. |
-| Automatic repository selection | Passed. With no mirror property, the official probe failed, `auto` selected China, and NeoForge/Mojang artifacts were fetched from the NeoForged CDN, BMCLAPI, and Aliyun without an original-host dependency request. |
+| Automatic repository selection | Passed. `auto` probes real metadata responses, selects the fastest reachable regional candidate when any official endpoint is unavailable, and caches the result for thirty minutes. Forced `official`, `cn`, and `ru` profiles and the environment/property aliases were exercised. |
+| Network probe hardening | Passed. The probe uses GET, checks status and body content, rejects empty or HTML responses, and reports `forced`, `cached`, `probed`, or `fallback`. Invalid profile names fail before dependency resolution. |
+| Repository consistency | Passed. Plugin management and dependency resolution consume one profile decision, and settings-level `PREFER_SETTINGS` prevents a build plugin from moving its own official repository ahead of the regional order. |
 | Converted workspace network path | Passed. `test-melon` reached `createMinecraftArtifacts` after the refreshed settings, with no requests to the original NeoForge host. |
 | Workspace build-file refresh | Implemented through the NeoForge generator `subversion`; stable MCreator compares the full generator version in `setupInfo` and reruns workspace setup when it changes. |
 | MCreator GUI plugin load | Not completed; the available headless environment could not create the MCreator window. |

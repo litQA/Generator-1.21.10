@@ -94,32 +94,41 @@ is performed outside the project against the target MCreator installation.
 
 ## Network-restricted workspace builds
 
-Generated NeoForge workspaces use the `auto` repository profile by default. At
-settings evaluation, `auto` probes the official NeoForge repository. Healthy
-connections keep the standard public repositories; when the official host is
-unreachable, the profile selects China or Russia from the system locale and
-places regional mirrors and the NeoForged CDN before the public URL.
+Generated NeoForge workspaces use the `auto` network profile by default. At
+settings evaluation, `auto` probes real metadata files with `GET`, checks the
+HTTP status, reads a response body, and rejects HTML proxy/interstitial pages.
+Only when every official endpoint succeeds does it keep the standard public
+repositories. Otherwise it probes the China and Russia candidates and uses the
+fastest reachable regional profile. The result is cached for 30 minutes under
+`GRADLE_USER_HOME/caches/neoforge-generator/network-profile.properties`.
 
-A profile can be selected explicitly:
+The cache is read only in `auto` mode. Forced profiles bypass it. Invalid
+profile names fail with a clear error instead of silently using the public
+repositories.
 
 ```text
-gradlew.bat build -PmcreatorMavenMirror=public
-gradlew.bat build -PmcreatorMavenMirror=china
-gradlew.bat build -PmcreatorMavenMirror=russia
-gradlew.bat build -PmcreatorMavenMirror=mirrors
+gradlew.bat build -PmcreatorMavenMirror=auto
+gradlew.bat build -PmcreatorMavenMirror=official
+gradlew.bat build -PmcreatorMavenMirror=cn
+gradlew.bat build -PmcreatorMavenMirror=ru
 ```
 
-The setting can also be added to the generated workspace's `gradle.properties`
-or supplied through the `MCREATOR_MAVEN_MIRROR` environment variable.
+`public`, `china`, `russia`, and `mirrors` remain accepted aliases. The setting
+can also be added to the generated workspace's `gradle.properties` or supplied
+through `MCREATOR_MAVEN_MIRROR`. `networkProfile` and
+`MCREATOR_NETWORK_PROFILE` are accepted as portable aliases.
 
-Regional profiles place mirrors and the NeoForged CDN before the public
-NeoForged repository. China mode uses Aliyun, Tencent Cloud, Huawei Cloud, the
-BMCLAPI Minecraft library mirror, and the NeoForged CDN. Russia mode uses
-GitVerse and the Google Maven Central mirror plus the NeoForged CDN. The CDN is
-ordered before the Google mirror so a reset from one mirror cannot prevent the
-CDN attempt. Repository ordering is defined in the generated workspace
-`settings.gradle` so ModDevGradle cannot move its own official repository ahead
-of the mirrors.
+China mode uses Aliyun, Tencent Cloud, Huawei Cloud, BMCLAPI, and the NeoForged
+CDN. Russia mode uses GitVerse, the Google Maven Central mirror, and the
+NeoForged CDN. Probed regional profiles place the CDN before local mirrors so a
+dead local mirror cannot block the fallback. Repository ordering is defined in
+the generated workspace `settings.gradle` so ModDevGradle cannot move its own
+official repository ahead of the mirrors. The selected profile is printed once
+as `[network] profile=<profile> (<forced|cached|probed|fallback>)`.
+
+The Gradle wrapper itself still has one `distributionUrl`; multi-URL fallback
+for the Gradle distribution must be implemented by an outer bootstrap script.
+The generator development guide describes a portable implementation pattern.
 
 The NeoForge generator declares a workspace `subversion`, so workspace setup
 detects changed build files and refreshes them for existing workspaces. If a
