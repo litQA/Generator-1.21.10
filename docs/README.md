@@ -1,7 +1,7 @@
 # Minecraft 1.21.10 Generator
 
-Generator plugin for MCreator 2026.3 stable, targeting Minecraft 1.21.10 and
-NeoForge 21.10.64. The plugin contains three generator flavors:
+Generator plugin for MCreator 2026.3, targeting Minecraft 1.21.10 and NeoForge
+21.10.64. The plugin contains three generator flavors:
 
 - `neoforge-1.21.10`: NeoForge mod generator
 - `datapack-1.21.10`: data pack generator
@@ -10,19 +10,31 @@ NeoForge 21.10.64. The plugin contains three generator flavors:
 The NeoForge generator imports the data pack generator, matching the
 composition used by the reference 1.21.8 generator.
 
-## Requirements
+## Compatibility
 
 | Component | Version |
 | --- | --- |
-| MCreator | 2026.3 stable, build 48716, through the supported 2026.3.x range |
+| Plugin | `2026.3-1.0.10.37-beta` |
+| MCreator | 2026.3 stable, all patch builds |
+| Supported MCreator metadata | `2026003` for stable, `202600344621` for the specified EAP |
 | Minecraft | 1.21.10 |
 | NeoForge | 21.10.64 |
 | Plugin build Java | 25 |
 | Generated mod Java | 21 |
 | Generated workspace Gradle | 9.9.2 |
 
-The supported MCreator version numbers are declared in `plugin.json` and are
-validated by the build.
+The plugin compatibility metadata covers every stable 2026.3 patch build via
+the shared `2026003` main version, while retaining the exact test build number
+for the specified pre-release build.
+
+## Installation
+
+1. Obtain or build `generator-1.21.10.zip`.
+2. Place the archive in MCreator's `plugins` directory.
+3. Start MCreator and create a NeoForge 1.21.10 workspace.
+
+The plugin does not require a Java plugin entry point. MCreator discovers the
+three `generator.yaml` files from the archive root.
 
 ## Source layout
 
@@ -37,7 +49,6 @@ src/neoforge-1.21.10/               NeoForge generator sources
 src/datapack-1.21.10/               Data pack generator sources
 src/resourcepack-1.21.10/           Resource pack generator sources
 docs/README.md
-docs/MIGRATION-REPORT.md
 docs/TEST-SELF-CHECK.md
 CHANGELOG.md
 LICENSE
@@ -55,10 +66,7 @@ datapack-1.21.10/
 resourcepack-1.21.10/
 ```
 
-Development documentation and the changelog remain in the source tree and are
-not included in the installable archive.
-
-## Build
+## Building
 
 Run from this directory with JDK 25:
 
@@ -68,10 +76,10 @@ gradlew.bat clean build
 
 On Unix-like hosts use `./gradlew clean build`.
 
-The build validates the plugin ID, supported MCreator versions, delivery
-documents, generator entry points, NeoForge build version, data pack import,
-pack formats, Gradle wrapper versions, obsolete type lookups, and stale
-generator references before creating the archive.
+The build validates the plugin ID, compatibility metadata, generator entry
+points, NeoForge build version, data pack import, pack formats, Gradle wrapper
+versions, obsolete type lookups, and stale generator references before creating
+the archive.
 
 The output is:
 
@@ -79,18 +87,9 @@ The output is:
 build/dist/generator-1.21.10.zip
 ```
 
-The build creates only the archive. Installation is environment-specific and
-is performed outside the project against the target MCreator installation.
-
-## Installation for testing
-
-1. Build the plugin ZIP.
-2. Close MCreator.
-3. Install the ZIP into the target MCreator installation's `plugins` directory.
-4. Start MCreator with Java plugins enabled.
-5. Create a NeoForge workspace with Minecraft 1.21.10.
-6. Run workspace setup, create a block, an item, and a procedure, then generate
-   and build the workspace.
+The archive name intentionally omits the plugin version. The build creates only
+the archive; installation into a target MCreator environment is external to the
+project.
 
 ## Network-restricted workspace builds
 
@@ -126,40 +125,20 @@ the generated workspace `settings.gradle` so ModDevGradle cannot move its own
 official repository ahead of the mirrors. The selected profile is printed once
 as `[network] profile=<profile> (<forced|cached|probed|fallback>)`.
 
-The Gradle wrapper itself still has one `distributionUrl`; multi-URL fallback
-for the Gradle distribution must be implemented by an outer bootstrap script.
-The generator development guide describes a portable implementation pattern.
+The Gradle wrapper itself has one `distributionUrl`; multi-URL fallback for the
+Gradle distribution requires an outer bootstrap script.
 
-The NeoForge generator declares a workspace `subversion`, so workspace setup
-detects changed build files and refreshes them for existing workspaces. If a
-converted workspace still runs old build files, run setup again for that
-workspace before invoking Gradle.
+## Generated code
 
-The plugin does not require a Java plugin entry point. MCreator's generator
-discovery loads the three `generator.yaml` files from the archive root.
+Generated NeoForge sources target the Minecraft 1.21.10 / NeoForge 21.10.64
+APIs, including the resource-handler capability model, current block callbacks,
+key event handling, particle APIs, and entity render-state contracts. Run the
+workspace's normal Gradle build after generation to validate the complete mod
+in the target environment.
 
-## Generated code compatibility
+## License and source
 
-The NeoForge templates follow the Minecraft 1.21.10 client and NeoForge 21.10.64
-source APIs. Representative generated samples compile particles, projectile
-renderers, block inventory capabilities, block callbacks, key mappings,
-durability procedures, and client-player helpers. First-time Minecraft artifact
-creation and the full generated-workspace build remain part of the real-device
-checklist; the compiled samples use existing artifacts to validate the generated
-mod sources.
+This distribution is licensed under GPL-3.0. See `LICENSE`.
 
-## Versioning
-
-The version is stored in `plugin.json` and read by `build.gradle`. Format:
-
-```text
-2026.3-<major>.<minor>.<patch>.<revision>-beta
-```
-
-The revision component is monotonic. The patch component is advanced once at
-the end of a development round. The archive name intentionally omits the
-plugin version.
-
-## License
-
-GPL-3.0. See `LICENSE`.
+The plugin sources are maintained in this repository. `plugin.json` and
+`CHANGELOG.md` are at the branch root; generator resources are under `src/`.

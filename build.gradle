@@ -33,11 +33,14 @@ tasks.register('validatePlugin') {
             throw new GradleException('Unexpected plugin id: ' + pluginManifest.id)
         }
         def supportedVersions = (pluginManifest.supportedversions ?: []).collect { it.toString() }
-        if (!supportedVersions.containsAll(['202600344621', '202600348716', '202600399999'])) {
-            throw new GradleException('supportedversions must cover the MCreator 2026.3 EAP and stable builds')
+        ['202600344621', '2026003'].each { requiredVersion ->
+            if (!supportedVersions.contains(requiredVersion)) {
+                throw new GradleException(
+                        'supportedversions must include the designated EAP build and the shared stable main version')
+            }
         }
 
-        def requiredDocs = ['LICENSE', 'CHANGELOG.md', 'docs/README.md', 'docs/MIGRATION-REPORT.md',
+        def requiredDocs = ['LICENSE', 'CHANGELOG.md', 'docs/README.md',
                             'docs/TEST-SELF-CHECK.md']
         requiredDocs.each { doc ->
             if (!file(doc).isFile()) {
@@ -49,8 +52,8 @@ tasks.register('validatePlugin') {
                 throw new GradleException("Delivery document must be under docs/: ${stray}")
             }
         }
-        if (!file('docs/MIGRATION-REPORT.md').getText('UTF-8').contains('Known Limitations')) {
-            throw new GradleException('docs/MIGRATION-REPORT.md must contain the Known Limitations section')
+        if (file('docs/MIGRATION-REPORT.md').exists() || file('MIGRATION-REPORT.md').exists()) {
+            throw new GradleException('The migration report belongs in the workspace dsh_docs directory')
         }
 
         // Validate the subset of YAML that the 2026.3 base-type loader interprets.

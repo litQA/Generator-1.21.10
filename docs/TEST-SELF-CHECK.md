@@ -15,7 +15,12 @@ item in a normal MCreator desktop session and record the result.
 
 ## Plugin load
 
-- [ ] MCreator 2026.3 stable starts without a plugin compatibility error.
+- [ ] At least two available MCreator 2026.3 stable patch builds start without
+      a plugin compatibility error.
+- [ ] The specified MCreator 2026.3 EAP build starts without a plugin
+      compatibility error.
+- [ ] `plugin.json` contains `2026003` so every stable 2026.3 patch build is
+      covered by the main-version compatibility check.
 - [ ] The plugin appears as `Minecraft 1.21.10 Generator`.
 - [ ] `NeoForge for 1.21.10 (21.10.64)` is selectable when creating a workspace.
 - [ ] The data pack and resource pack generator options are selectable.
@@ -78,16 +83,17 @@ item in a normal MCreator desktop session and record the result.
 
 ## Real-device acceptance baseline
 
-The delivery is accepted only when the plugin loads in MCreator 2026.3 stable,
-the minimal workspace above generates and builds without a generator error, and
-the output checks pass. Optional 2026.2/2026.3 features not listed in this
-delivery's migration report are outside the blocking acceptance scope.
+The delivery is accepted only when the plugin loads in every available MCreator
+2026.3 stable patch build and the specified EAP build, the minimal workspace
+above generates and builds without a generator error, and the output checks
+pass. Optional 2026.2/2026.3 features outside this delivery are not blocking
+acceptance items.
 
 ## Validation status
 
 - Plugin Gradle build with JDK 25 and Gradle 9.9.2: passed.
-- Final archive: `generator-1.21.10.zip`, 1,201 entries, 797,989 bytes,
-  SHA-256 `3C36FB2FB09033BE415BD90C4941D9BC716D935189DA3B4AB91EF74E1D018C9C`;
+- Final archive: `generator-1.21.10.zip`, 1,201 entries, 797,980 bytes,
+  SHA-256 `17D1BC0D8A5C9606F4ED181C073F1DBA0444DA47AF556092B73E05C9206DD97E`;
   ZIP structure, archive-content, and metadata validation passed.
 - Generator configuration load: passed for the NeoForge, data pack, and
   resource pack entry points with the expected roots and status.

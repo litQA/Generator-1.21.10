@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.3-1.0.10.37-beta
+
+### Fixes
+Fixed 1 bug(s).
+- The plugin did not load in MCreator 2026.3 stable releases other than the exact build numbers listed in its metadata.
+
 ## 2026.3-1.0.8.34-beta
 
 ### Changes
@@ -13,11 +19,6 @@ Fixed 3 bug(s).
 - Automatic selection could trust a successful HEAD response from a proxy error page and configure an unusable repository.
 - Automatic selection did not use one repository order for Gradle plugins and project dependencies.
 - Invalid network profile values silently used the public repositories instead of reporting the valid choices.
-
-### Known Limitations
-- The Gradle wrapper still supports one distribution URL; multi-source fallback requires an outer bootstrap.
-- Reachability probes do not guarantee that a mirror has synchronized every requested artifact.
-- The automatic decision cache can keep a regional profile active for thirty minutes after the network recovers.
 
 ## 2026.3-1.0.7.32-beta
 
@@ -38,10 +39,6 @@ Fixed 8 bug(s).
 - Menus failed to compile when checking the client side because the level side field is no longer public.
 - Dragon breath fluid particles did not compile because the particle registry now returns a typed particle option factory.
 
-### Known Limitations
-- Legacy item and fluid compatibility bridges emit deprecation warnings; they do not block compilation.
-- Fresh Minecraft artifact creation remains part of the real-device test.
-
 ## 2026.3-1.0.6.31-beta
 
 ### Changes
@@ -60,19 +57,12 @@ Fixed 9 bug(s).
 - Blocks with comparator output failed because the analog-output callback gained a direction parameter.
 - Generated client-player procedures failed on the dedicated side because the loader distribution accessor used by the old helper was removed.
 
-### Known Limitations
-- Fresh Minecraft artifact creation remains part of the real-device test.
-
 ## 2026.3-1.0.5.30-beta
 
 ### Changes
 - Generated NeoForge workspaces default to the `auto` repository profile, which keeps the public repositories when the official NeoForge host is reachable and selects a locale-appropriate regional profile when it is not.
 - Automatic selection distinguishes China and Russia, and the NeoForged CDN is attempted before the Google mirror that can be reset in restricted networks.
 - The NeoForge generator declares a workspace subversion so existing and converted workspaces refresh their build files during workspace setup.
-
-### Known Limitations
-- The automatic probe needs a working route to the official NeoForge host; otherwise it relies on the selected regional CDN and mirrors.
-- Region selection uses the system locale. Explicit `public`, `china`, `russia`, or `mirrors` selection remains available for unusual network layouts.
 
 ## 2026.3-1.0.4.28-beta
 
@@ -82,10 +72,6 @@ Fixed 9 bug(s).
 - Dependency repositories for generated NeoForge workspaces are declared at settings level so ModDevGradle cannot reorder the official repository ahead of the mirrors.
 - China mode uses Aliyun, Tencent Cloud, Huawei Cloud, BMCLAPI, and the NeoForged CDN; Russia mode uses GitVerse, the Google Maven Central mirror, and the NeoForged CDN.
 - The workspace `gradle.properties` documents the optional mirror profile, and the README explains property and environment-variable selection.
-
-### Known Limitations
-- Mirrors are third-party services and may themselves be unavailable. The public profile remains the default.
-- The mirror profiles are shared by the generated NeoForge workspace only; data pack and resource pack generators are unchanged.
 
 ## 2026.3-1.0.3.26-beta
 
