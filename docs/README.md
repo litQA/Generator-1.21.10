@@ -1,3 +1,6 @@
+<img width="1600" alt="neoforge generator banner 1 21 10" src="https://github.com/user-attachments/assets/47f7b19f-325f-423e-b609-cff6785b9838" />
+
+
 # Minecraft 1.21.10 Generator
 
 Generator plugin for MCreator 2026.3, targeting Minecraft 1.21.10 and NeoForge
